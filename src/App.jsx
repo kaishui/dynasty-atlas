@@ -13,6 +13,7 @@ import {
 } from './data/realms/index.js';
 import { DYNASTY_PERIODS, periodIndex as periodPosOf } from './data/dynastyPeriods.js';
 import { campaignOf } from './data/campaigns.js';
+import { WAR_DIMENSIONS, studiesOf, studyById, allWarStudies } from './data/warStudies.js';
 import { UI } from './i18n/ui.js';
 import { LangProvider } from './i18n/LangContext.jsx';
 import { enDynasty, enPeriod, enRealm, enWorld, dynastyEn, realmEnPeriod, enYears } from './i18n/en/index.js';
@@ -27,6 +28,7 @@ import WorldCompare from './components/WorldCompare.jsx';
 import RealmBar from './components/RealmBar.jsx';
 import RealmMap from './components/RealmMap.jsx';
 import RealmPanel from './components/RealmPanel.jsx';
+import WarfareView from './components/WarfareView.jsx';
 
 const isDynasty = (id) => dynasties.some((d) => d.id === id);
 
@@ -49,6 +51,16 @@ function parseHash() {
     const realmId = REALM_BY_ID[rid] ? rid : DEFAULT_REALM;
     return { view: 'realm', id: 'tang', realmId, periodId: getPeriod(realmId, pid).id };
   }
+  if (h.startsWith('war/')) {
+    const [did, wid] = h.slice(4).split('/');
+    const dynastyId = isDynasty(did) ? did : 'tang';
+    const study = studyById(wid);
+    return {
+      view: 'war',
+      id: dynastyId,
+      warId: study && study.dynastyId === dynastyId ? study.id : null,
+    };
+  }
   if (h.startsWith('world/')) {
     const id = h.slice(6);
     return { view: 'world', id: isDynasty(id) ? id : 'tang' };
@@ -67,6 +79,7 @@ export default function App() {
   const [activeRegion, setActiveRegion] = useState(null);
   const [dynastyPeriodId, setDynastyPeriodId] = useState(null);
   const [battleFocus, setBattleFocus] = useState(null);
+  const [warId, setWarId] = useState(initial.warId || null);
   const [lang, setLangState] = useState(readLang);
   const panelRef = useRef(null);
 
@@ -78,13 +91,15 @@ export default function App() {
         ? `#realm/${realmId}/${periodId}`
         : view === 'world'
           ? `#world/${activeId}`
-          : `#${activeId}`;
+          : view === 'war'
+            ? `#war/${activeId}${warId ? `/${warId}` : ''}`
+            : `#${activeId}`;
     window.history.replaceState(
       null,
       '',
       `${window.location.pathname}${lang === 'en' ? '?lang=en' : ''}${hash}`
     );
-  }, [activeId, view, realmId, periodId, lang]);
+  }, [activeId, view, realmId, periodId, warId, lang]);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
@@ -115,6 +130,7 @@ export default function App() {
       setActiveId(next.id);
       if (next.realmId) setRealmId(next.realmId);
       if (next.periodId) setPeriodId(next.periodId);
+      if (next.warId !== undefined) setWarId(next.warId);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -214,9 +230,12 @@ export default function App() {
     setActiveId(id);
     setDynastyPeriodId(null);
     setBattleFocus(null);
+    setWarId(null);
     setOpenMap({});
     setActiveRegion(null);
   }, []);
+
+  const selectWar = useCallback((id) => setWarId(id), []);
 
   const selectDynastyPeriod = useCallback((id) => {
     setDynastyPeriodId(id);
@@ -240,7 +259,13 @@ export default function App() {
     setView(next);
     setActiveRegion(null);
     setOpenMap({});
-  }, []);
+    if (next === 'war') {
+      const current = studyById(warId);
+      if (!current || current.dynastyId !== activeId) {
+        setWarId(studiesOf(activeId)[0]?.id || null);
+      }
+    }
+  }, [activeId, warId]);
 
   const jumpChina = useCallback((id) => {
     setActiveId(isDynasty(id) ? id : 'tang');
@@ -258,6 +283,18 @@ export default function App() {
         setDynastyPeriodId(periodList[periodPos - 1].id);
         return;
       }
+      if (view === 'war') {
+        const list = studiesOf(activeId);
+        const pos = list.findIndex((w) => w.id === warId);
+        if (delta > 0 && pos >= 0 && pos < list.length - 1) {
+          setWarId(list[pos + 1].id);
+          return;
+        }
+        if (delta < 0 && pos > 0) {
+          setWarId(list[pos - 1].id);
+          return;
+        }
+      }
       if (view === 'realm') {
         const next = (periodIndex + delta + realm.periods.length) % realm.periods.length;
         selectPeriod(realm.periods[next].id);
@@ -266,7 +303,7 @@ export default function App() {
       const next = (index + delta + dynasties.length) % dynasties.length;
       select(dynasties[next].id);
     },
-    [view, periodIndex, realm, index, select, selectPeriod, periodList, periodPos]
+    [view, periodIndex, realm, index, select, selectPeriod, periodList, periodPos, activeId, warId]
   );
 
   useEffect(() => {
@@ -312,7 +349,7 @@ export default function App() {
 
   return (
     <LangProvider lang={lang} setLang={setLang}>
-      <div className={`app ${view === 'world' ? 'is-world' : ''} ${view === 'realm' ? 'is-realm' : ''} ${en ? 'is-en' : ''}`}>
+      <div className={`app ${view === 'world' ? 'is-world' : ''} ${view === 'realm' ? 'is-realm' : ''} ${view === 'war' ? 'is-war' : ''} ${en ? 'is-en' : ''}`}>
         <header className="masthead">
           <div className="masthead__left">
             <div className="seal" aria-hidden="true">
@@ -325,7 +362,22 @@ export default function App() {
             </div>
           </div>
           <div className="masthead__right">
-            {view === 'realm' ? (
+            {view === 'war' ? (
+              <>
+                <div className="masthead__stat">
+                  <span>{allWarStudies.length}</span>
+                  <em>{t.stats.warBattles}</em>
+                </div>
+                <div className="masthead__stat">
+                  <span>{dynasties.length}</span>
+                  <em>{t.stats.warDynasties}</em>
+                </div>
+                <div className="masthead__stat">
+                  <span>{WAR_DIMENSIONS.length}</span>
+                  <em>{t.stats.warLens}</em>
+                </div>
+              </>
+            ) : view === 'realm' ? (
               <>
                 <div className="masthead__stat">
                   <span>{REALMS.length}</span>
@@ -370,7 +422,7 @@ export default function App() {
 
         <div className="modebar">
           <div className="modebar__tabs" role="tablist" aria-label={t.viewMode}>
-            {['cn', 'world', 'realm'].map((key) => (
+            {['cn', 'world', 'realm', 'war'].map((key) => (
               <button
                 key={key}
                 type="button"
@@ -519,6 +571,15 @@ export default function App() {
               panelRef={panelRef}
             />
           </main>
+        )}
+
+        {view === 'war' && (
+          <WarfareView
+            dynastyId={activeId}
+            warId={warId}
+            onSelectWar={selectWar}
+            onJumpChina={jumpChina}
+          />
         )}
 
         <footer className="foot">

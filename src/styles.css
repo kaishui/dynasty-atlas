@@ -1743,3 +1743,330 @@ body.is-en,
   .lesson__text { grid-column: 2; }
   .force__note { display: none; }
 }
+
+/* ============ 兵略：十朝战争志 ============ */
+.stage--war { grid-template-columns: minmax(0, 1.16fr) minmax(410px, 1fr); }
+.war-right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.warlead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  background: var(--paper-hi);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+.warlead__text { min-width: 0; }
+.warlead__tag, .warlist__tag, .wardetail__tag, .warcompare__tag {
+  display: inline-block;
+  padding: 1px 8px;
+  color: #fdf6e6;
+  background: var(--red);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  border-radius: 2px;
+}
+.warlead h2 {
+  margin: 8px 0 5px;
+  font-family: var(--font-serif);
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+.warlead p { margin: 0; font-size: 12px; line-height: 1.75; color: var(--ink-2); }
+
+.warlist, .warroster, .warmatrix, .wardetail, .warcompare {
+  min-width: 0;
+  background: var(--paper-hi);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+.warlist__head { padding: 12px 16px 9px; border-bottom: 1px solid var(--line); }
+.warlist__head p { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
+.warlist__items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.waritem {
+  position: relative;
+  padding: 12px 13px 10px;
+  border-right: 1px solid var(--line);
+  transition: background 0.18s ease;
+}
+.waritem:last-child { border-right: none; }
+.waritem:hover { background: rgba(157, 41, 51, 0.035); }
+.waritem.is-active { background: var(--red-soft); }
+.waritem.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--wc, var(--red));
+}
+.waritem__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.waritem__no { font-family: var(--font-serif); font-size: 11px; color: var(--muted); padding-top: 3px; }
+.waritem__body { flex: 1; min-width: 0; }
+.waritem__body strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.waritem__body em { display: block; margin-top: 3px; font-size: 10.5px; font-style: normal; color: var(--muted); }
+.waritem__score {
+  flex: 0 0 auto;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--red);
+}
+.waritem__foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; }
+.waritem__tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.waritem__tags i {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-size: 10px;
+  font-style: normal;
+  color: var(--ink-2);
+}
+.waritem__actions { display: flex; gap: 4px; flex: 0 0 auto; }
+.waritem__actions button, .warmatrix__actions button {
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  border-radius: 2px;
+  font-size: 10px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.waritem__actions button:hover, .warmatrix__actions button:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.warroster { padding: 12px 16px 14px; }
+.warroster h3, .warmatrix h3, .wardims h4 {
+  margin: 0 0 9px;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.warroster__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+.warroster__item {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.warroster__item > span { flex: 0 0 74px; font-size: 10px; color: var(--muted); }
+.warroster__item strong { font-weight: 400; }
+.warroster__item button {
+  padding: 0;
+  border: none;
+  border-bottom: 1px dashed var(--line-strong);
+  background: none;
+  color: var(--red);
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.warmatrix { padding: 13px 16px 15px; }
+.warmatrix__head { margin-bottom: 10px; }
+.warmatrix__head p { margin: 0; font-size: 11px; color: var(--muted); }
+.warmatrix__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 9px; }
+.warmatrix__filters > span { margin-right: 3px; font-size: 10.5px; color: var(--muted); }
+.warmatrix__filters button {
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  font-size: 10.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.warmatrix__filters button:hover { border-color: var(--red); color: var(--red); }
+.warmatrix__filters button.is-on { background: var(--red); border-color: var(--red); color: #fdf6e6; }
+.warmatrix__scroll { overflow: auto; max-height: 320px; border-top: 1px solid var(--line); }
+.warmatrix table { width: 100%; border-collapse: collapse; min-width: 620px; }
+.warmatrix th, .warmatrix td {
+  padding: 6px 7px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.warmatrix th { position: sticky; top: 0; z-index: 1; background: var(--paper-lo); color: var(--muted); font-weight: 500; }
+.warmatrix tbody tr:hover { background: rgba(157, 41, 51, 0.04); }
+.warmatrix tbody tr.is-active { background: var(--red-soft); }
+.warmatrix__name {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.warmatrix__name:hover { color: var(--red); }
+.warmatrix__num { font-family: var(--font-serif); color: var(--red) !important; }
+.warmatrix__tags { max-width: 180px; overflow: hidden; text-overflow: ellipsis; font-size: 10px !important; }
+.warmatrix__empty { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+.wardetail { overflow: hidden; }
+.wardetail__head { padding: 15px 17px 13px; border-bottom: 1px solid var(--line); }
+.wardetail__head h2 {
+  margin: 8px 0 3px;
+  font-family: var(--font-serif);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.wardetail__years { margin: 0; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
+.wardetail__verdict { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--ink-2); }
+.wardetail__actions { display: flex; gap: 7px; margin-top: 10px; }
+.wardetail__actions button {
+  padding: 3px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--paper);
+  font-size: 11px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.wardetail__actions button:hover { border-color: var(--red); color: var(--red); }
+
+.warforces { padding: 13px 17px; }
+.warforces__sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.warside { padding: 8px 10px; border-left: 3px solid var(--fc); background: var(--paper); }
+.warside.is-winner { background: rgba(157, 41, 51, 0.045); }
+.warside__top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.warside__top strong { font-family: var(--font-serif); font-size: 13px; color: var(--ink); }
+.warside__top em { font-size: 10px; font-style: normal; color: var(--red); }
+.warside__commander { display: block; margin: 2px 0; font-size: 10.5px; color: var(--muted); }
+.warside b { font-family: var(--font-serif); font-size: 13px; color: var(--fc); }
+.warforces__bars { margin-top: 12px; }
+.warforcebar { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.warforcebar__name { flex: 0 0 86px; font-size: 10.5px; color: var(--ink-2); }
+.warforcebar__track { flex: 1; height: 6px; border-radius: 3px; background: rgba(74, 58, 36, 0.1); overflow: hidden; }
+.warforcebar__track i { display: block; height: 100%; background: var(--fc); }
+.warforcebar__val { flex: 0 0 110px; text-align: right; font-size: 10px; color: var(--muted); }
+
+.warprinciple {
+  margin: 0 17px 13px;
+  padding: 11px 14px;
+  border-left: 3px solid var(--red);
+  background: var(--paper-lo);
+}
+.warprinciple p { margin: 0; font-family: var(--font-serif); font-size: 15px; color: var(--ink); }
+.warprinciple cite { display: block; margin-top: 4px; font-size: 10.5px; font-style: normal; color: var(--muted); }
+
+.warproscons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 17px 13px; }
+.war-bullets { border-top: 2px solid var(--line-strong); padding-top: 8px; }
+.war-bullets--pro { border-color: rgba(62, 100, 114, 0.7); }
+.war-bullets--con { border-color: rgba(157, 41, 51, 0.65); }
+.war-bullets__head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.war-bullets__head strong { font-family: var(--font-serif); font-size: 13px; color: var(--ink); }
+.war-bullets__head span { font-size: 10px; color: var(--muted); }
+.war-bullets ul { margin: 6px 0 0; padding-left: 17px; }
+.war-bullets li { margin-bottom: 4px; font-size: 11.5px; line-height: 1.65; color: var(--ink-2); }
+
+.wardetail__mid { display: flex; gap: 14px; padding: 0 17px 13px; border-bottom: 1px solid var(--line); }
+.wardetail__radar { flex: 0 0 190px; align-self: center; }
+.war-radar { display: block; width: 100%; height: auto; }
+.war-radar__label { font-size: 10px; fill: var(--ink-2); }
+.war-radar__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
+.war-radar__legend span { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
+.war-radar__legend i { width: 8px; height: 8px; background: var(--fc); border-radius: 50%; }
+.wardims { flex: 1; min-width: 0; }
+.wardim { display: grid; grid-template-columns: 52px minmax(0, 1fr) 42px; align-items: center; gap: 6px; margin-bottom: 5px; }
+.wardim__name { font-size: 10.5px; color: var(--ink-2); }
+.wardim__bars { display: flex; flex-direction: column; gap: 2px; }
+.wardim__bars i { display: block; height: 4px; border-radius: 2px; background: var(--fc); }
+.wardim__score { font-family: var(--font-serif); font-size: 10px; text-align: right; color: var(--muted); }
+.wardims__score { margin: 8px 0 0; font-size: 10.5px; color: var(--muted); }
+.wardims__score b { margin-right: 5px; font-weight: 500; color: var(--red); }
+
+.wardetail__foot { display: flex; flex-direction: column; gap: 4px; padding: 10px 17px 4px; }
+.wardetail__foot span { font-size: 11px; line-height: 1.7; color: var(--ink-2); }
+.wardetail__foot b { margin-right: 6px; color: var(--red); font-weight: 500; }
+.wardetail__estimate { margin: 0; padding: 6px 17px 11px; font-size: 10px; line-height: 1.6; color: var(--muted); }
+
+.warcompare { padding: 13px 16px 15px; }
+.warcompare__head p { margin: 7px 0 0; font-size: 11px; color: var(--muted); }
+.warslots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 11px; }
+.warslot { padding: 10px 11px; border: 1px solid var(--line); border-top: 3px solid var(--fc); background: var(--paper); }
+.warslot__head { display: flex; align-items: baseline; gap: 6px; }
+.warslot__no { font-family: var(--font-serif); font-size: 15px; color: var(--fc); }
+.warslot__label { font-size: 10px; color: var(--muted); }
+.warslot__clear {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 10px;
+  cursor: pointer;
+}
+.warslot__clear:hover { color: var(--red); }
+.warslot__empty { margin: 9px 0 0; font-size: 11px; color: var(--muted); }
+.warslot h4 { margin: 8px 0 2px; font-family: var(--font-serif); font-size: 13px; color: var(--ink); }
+.warslot__meta { margin: 0; font-size: 10px; color: var(--muted); }
+.warslot__verdict { margin: 6px 0; font-size: 11px; line-height: 1.6; color: var(--ink-2); }
+.warslot__tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.warslot__tags span { padding: 1px 5px; border: 1px solid var(--line); border-radius: 2px; font-size: 9.5px; color: var(--ink-2); }
+.warcompare__mid { display: flex; align-items: center; gap: 14px; margin-top: 13px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.warcompare__mid .war-radar { flex: 0 0 175px; }
+.warcompare__notes { flex: 1; min-width: 0; }
+.warcompare__notes > div { margin-bottom: 8px; }
+.warcompare__notes b { display: block; font-size: 10.5px; font-weight: 500; color: var(--red); }
+.warcompare__notes p { margin: 2px 0 0; font-size: 11px; line-height: 1.6; color: var(--ink-2); }
+
+.is-en .warlead h2, .is-en .wardetail__head h2, .is-en .waritem__body strong,
+.is-en .warslot h4, .is-en .warroster h3, .is-en .warmatrix h3 {
+  letter-spacing: 0.01em;
+}
+.is-en .warforcebar__name { flex-basis: 104px; }
+.is-en .warforcebar__val { flex-basis: 140px; }
+.is-en .wardim { grid-template-columns: 64px minmax(0, 1fr) 42px; }
+
+@media (max-width: 1180px) {
+  .stage--war { grid-template-columns: minmax(0, 1fr); }
+  .warlist__items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .warlead { flex-direction: column; align-items: flex-start; }
+  .warlead h2 { font-size: 20px; }
+  .warlist__items { grid-template-columns: 1fr; }
+  .waritem { border-right: none; border-bottom: 1px solid var(--line); }
+  .waritem:last-child { border-bottom: none; }
+  .warroster__grid { grid-template-columns: 1fr; }
+  .warmatrix__scroll { max-height: 260px; }
+  .warproscons { grid-template-columns: 1fr; }
+  .wardetail__mid { flex-direction: column; align-items: stretch; }
+  .wardetail__radar { flex: 0 0 auto; width: 190px; align-self: center; }
+  .warslots { grid-template-columns: 1fr; }
+  .warcompare__mid { flex-direction: column; align-items: stretch; }
+  .warcompare__mid .war-radar { flex: 0 0 auto; width: 190px; align-self: center; }
+  .warforcebar__val { flex-basis: 90px; }
+  .is-en .warforcebar__val { flex-basis: 120px; }
+}
