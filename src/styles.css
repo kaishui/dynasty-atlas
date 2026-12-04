@@ -1299,7 +1299,7 @@ body {
 /* 现代州／省级界线（不含国界） */
 .radmin path {
   fill: none;
-  stroke: rgba(116, 94, 66, 0.34);
+  stroke: rgba(112, 88, 60, 0.52);
   stroke-linecap: round;
   stroke-linejoin: round;
 }

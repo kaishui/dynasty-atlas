@@ -229,14 +229,6 @@ export default function RealmMap({ realm, period }) {
           ))}
         </g>
 
-        {/* 现代州／省界线（不含国界） */}
-        {showAdmin && admin && (
-          <g className="radmin">
-            {admin.map((d, i) => (
-              <path key={i} d={d} strokeWidth={px(0.8)} />
-            ))}
-          </g>
-        )}
 
         {/* 疆域：填充与界线都裁在陆块上 */}
         {territory && (
@@ -250,6 +242,15 @@ export default function RealmMap({ realm, period }) {
               strokeLinejoin="round"
               opacity="0.82"
             />
+          </g>
+        )}
+
+        {/* 现代州／省界线：压在疆域色块之上，否则会被半透明填充盖淡 */}
+        {showAdmin && admin && (
+          <g className="radmin">
+            {admin.map((d, i) => (
+              <path key={i} d={d} strokeWidth={px(0.8)} />
+            ))}
           </g>
         )}
 
