@@ -1,9 +1,9 @@
 import React from 'react';
 
-export default function Timeline({ items, dynasties, activeId, onSelect }) {
+export default function Timeline({ items, dynasties, activeId, onSelect, label }) {
   const list = items || dynasties;
   return (
-    <nav className={`timeline ${items ? 'timeline--periods' : ''}`} aria-label="朝代时间轴">
+    <nav className={`timeline ${items ? 'timeline--periods' : ''}`} aria-label={label || '朝代时间轴'}>
       <div className="timeline__line" aria-hidden="true" />
       {list.map((d, i) => (
         <button

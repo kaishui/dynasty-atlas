@@ -5,6 +5,7 @@ import {
 } from '../data/geo.js';
 import { PROVINCES, SOUTH_SEA } from '../data/provinces.js';
 import { EXTRA_PLACES } from '../data/extraPlaces.js';
+import { useI18n } from '../i18n/LangContext.jsx';
 
 // 东亚大陆底图（示意）
 const LAND = [
@@ -72,6 +73,7 @@ function Place({ place, color, dim }) {
 const TINY = new Set(['北京市', '天津市', '上海市', '香港特别行政区', '澳门特别行政区']);
 
 export default function HistoricalMap({ dynasty, total, index, covered, regionInfo }) {
+  const { t } = useI18n();
   const [capX, capY] = project(dynasty.capitalCoord);
   const territoryPath = dynasty.territory.map(toPath).join(' ');
   const [showProv, setShowProv] = useState(true);
@@ -377,14 +379,14 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
         <g className="legend" transform={`translate(26, ${H - 96})`}>
           <rect x="0" y="0" width="196" height="70" rx="2" />
           <rect x="12" y="14" width="18" height="12" fill={dynasty.color} fillOpacity="0.45" stroke={dynasty.color} />
-          <text x="38" y="24">疆域范围（示意）</text>
+          <text x="38" y="24">{t.legendTerritory}</text>
           <circle cx="21" cy="41" r="4.6" fill="#fffaf0" stroke={dynasty.color} strokeWidth="2" />
-          <text x="38" y="45">都城</text>
+          <text x="38" y="45">{t.legendCapital}</text>
           <g stroke="#8c2f1f" strokeWidth="1.5">
             <line x1="16" y1="54" x2="24" y2="62" />
             <line x1="24" y1="54" x2="16" y2="62" />
           </g>
-          <text x="38" y="63">重要战场</text>
+          <text x="38" y="63">{t.legendBattle}</text>
         </g>
 
 
@@ -417,7 +419,7 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
 
 
         <text x={W - 14} y={H - 24} textAnchor="end" className="watermark">
-          历史示意图 · 非精确边界 · 仅供文化教育参考
+          {t.mapWatermark}
         </text>
       </svg>
 
@@ -435,7 +437,7 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
             aria-pressed={showProv}
           >
             <span className="map-switch__dot" />
-            今日省界
+            {t.provSwitch}
           </button>
           <button
             type="button"
@@ -447,7 +449,7 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
             aria-pressed={showRegion}
           >
             <span className="map-switch__dot" />
-            古区划
+            {t.regionSwitch}
           </button>
         </div>
       </div>

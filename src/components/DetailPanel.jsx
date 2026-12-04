@@ -1,28 +1,11 @@
 import React from 'react';
 import { PROVINCES } from '../data/provinces.js';
+import { useI18n } from '../i18n/LangContext.jsx';
+import { PROVINCE_EN } from '../i18n/en/provinces.js';
+import { REGION_EN } from '../i18n/en/regions.js';
+import Section from './Section.jsx';
 
 const SHORT = Object.fromEntries(PROVINCES.map((p) => [p.name, p.short]));
-
-function Section({ id, title, en, count, open, onToggle, children }) {
-  return (
-    <section className={`sec ${open ? 'is-open' : ''}`} style={{ '--c': 'var(--accent)' }}>
-      <header className="sec__head">
-        <div className="sec__titles">
-          <h3>{title}</h3>
-          <span className="sec__en">{en}</span>
-        </div>
-        <span className="sec__count">{count}</span>
-      </header>
-      <div className="sec__body">{children}</div>
-      <button type="button" className="more-btn" onClick={onToggle} aria-expanded={open}>
-        <span>{open ? '收起' : 'Show more detail'}</span>
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-          <path d="M1 3.2 L5 7.2 L9 3.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
-        </svg>
-      </button>
-    </section>
-  );
-}
 
 function Stat({ label, value, sub }) {
   return (
@@ -35,8 +18,11 @@ function Stat({ label, value, sub }) {
 }
 
 export default function DetailPanel({ dynasty, covered = [], regions = [], expandAll, openMap, onToggleSection, onExpandAll, panelRef }) {
+  const { lang, t } = useI18n();
+  const en = lang === 'en';
   const isOpen = (key) => expandAll || !!openMap[key];
   const poetsShown = isOpen('poets') ? dynasty.poets : dynasty.poets.slice(0, 3);
+  const hasQuote = dynasty.quote && dynasty.quote.text && dynasty.quote.text !== '——';
 
   return (
     <aside className="panel" ref={panelRef}>
@@ -53,53 +39,54 @@ export default function DetailPanel({ dynasty, covered = [], regions = [], expan
           <p className="panel__tagline">{dynasty.tagline}</p>
         </header>
 
-        <blockquote className="quote" key={`${dynasty.id}-q`}>
-          <p>{dynasty.quote.text}</p>
-          <cite>— {dynasty.quote.from}</cite>
-        </blockquote>
+        {hasQuote && (
+          <blockquote className="quote" key={`${dynasty.id}-q`}>
+            <p>{dynasty.quote.text}</p>
+            <cite>— {dynasty.quote.from}</cite>
+          </blockquote>
+        )}
 
         <div className="stats">
-          <Stat label="都城" value={dynasty.capital} />
-          <Stat label="疆域（示意）" value={`${dynasty.area} 万 km²`} />
-          <Stat label="人口" value={dynasty.pop} />
-          <Stat label="历时" value={`约 ${dynasty.span} 年`} />
+          <Stat label={t.statCapital} value={dynasty.capital} />
+          <Stat label={t.statArea} value={`${dynasty.area} ${t.areaUnit}`} />
+          <Stat label={t.statPop} value={dynasty.pop} />
+          <Stat label={t.statSpan} value={t.statSpanValue(dynasty.span)} />
         </div>
 
         <div className="covered">
           <div className="covered__head">
-            <span>今日对应省区</span>
-            <em>{covered.length} 个</em>
+            <span>{t.covered}</span>
+            <em>{en ? t.provCount(covered.length) : `${covered.length} 个`}</em>
           </div>
           <div className="covered__chips">
             {covered.length ? (
               covered.map((n) => (
-                <span key={n} className="chip">{SHORT[n] || n}</span>
+                <span key={n} className="chip">{en ? PROVINCE_EN[n] || n : SHORT[n] || n}</span>
               ))
             ) : (
-              <span className="covered__empty">该时期政权未覆盖当代省域中心</span>
+              <span className="covered__empty">{t.coveredEmpty}</span>
             )}
           </div>
           {regions.length > 0 && (
             <p className="covered__regions">
-              <span>当时建置</span>
-              {regions.join(' · ')}
+              <span>{t.coveredRegions}</span>
+              {regions.map((n) => (en ? REGION_EN[n] || n : n)).join(' · ')}
             </p>
           )}
-          <p className="covered__note">按省级行政中心是否落在该时期疆域内判断；建置名称为今省域的近似归属，仅作参照。</p>
+          <p className="covered__note">{t.coveredNote}</p>
         </div>
 
         <div className="panel__actions">
           <button type="button" className="ghost-btn" onClick={onExpandAll}>
-            {expandAll ? '收起全部详解' : '展开全部详解'}
+            {expandAll ? t.collapseAll : t.expandAll}
           </button>
-          <span className="panel__hint">← → 切换朝代</span>
+          <span className="panel__hint">{t.switchDynasty}</span>
         </div>
 
         <Section
-          id="features"
-          title="时代特征"
-          en="Character"
-          count={`${dynasty.highlights.length} 条`}
+          title={t.sections.features.title}
+          en={t.sections.features.en}
+          count={t.charCount(dynasty.highlights.length)}
           open={isOpen('features')}
           onToggle={() => onToggleSection('features')}
         >
@@ -108,7 +95,7 @@ export default function DetailPanel({ dynasty, covered = [], regions = [], expan
               <li key={h}>{h}</li>
             ))}
           </ul>
-          {isOpen('features') && (
+          {isOpen('features') && dynasty.politics.lead && (
             <div className="long-text">
               <p className="long-text__lead">{dynasty.politics.lead}</p>
               {dynasty.politics.long.map((p, i) => (
@@ -118,85 +105,88 @@ export default function DetailPanel({ dynasty, covered = [], regions = [], expan
           )}
         </Section>
 
-        <Section
-          id="poets"
-          title="诗人与文学"
-          en="Poets"
-          count={`${dynasty.poets.length} 位`}
-          open={isOpen('poets')}
-          onToggle={() => onToggleSection('poets')}
-        >
-          <div className="poet-grid">
-            {poetsShown.map((p) => (
-              <article className="poet" key={p.name}>
-                <div className="poet__top">
-                  <span className="poet__name">{p.name}</span>
-                  <span className="poet__work">{p.work}</span>
-                </div>
-                <p className="poet__quote">「{p.quote}」</p>
-                {isOpen('poets') && <p className="poet__note">{p.note}</p>}
-              </article>
-            ))}
-          </div>
-          {!isOpen('poets') && dynasty.poets.length > 3 && (
-            <p className="sec__hint">另有 {dynasty.poets.length - 3} 位诗人，展开查看全部</p>
-          )}
-        </Section>
-
-        <Section
-          id="business"
-          title="经典商业模式"
-          en="Business"
-          count={`${dynasty.business.length} 例`}
-          open={isOpen('business')}
-          onToggle={() => onToggleSection('business')}
-        >
-          <div className="biz-list">
-            {dynasty.business.map((b, i) => (
-              <article className="biz" key={b.name}>
-                <span className="biz__no">{String(i + 1).padStart(2, '0')}</span>
-                <div className="biz__main">
-                  <div className="biz__top">
-                    <span className="biz__name">{b.name}</span>
-                    <span className="biz__model">{b.model}</span>
+        {dynasty.poets.length > 0 && (
+          <Section
+            title={t.sections.poets.title}
+            en={t.sections.poets.en}
+            count={t.figureCount(dynasty.poets.length)}
+            open={isOpen('poets')}
+            onToggle={() => onToggleSection('poets')}
+          >
+            <div className="poet-grid">
+              {poetsShown.map((p) => (
+                <article className="poet" key={p.name}>
+                  <div className="poet__top">
+                    <span className="poet__name">{p.name}</span>
+                    <span className="poet__work">{p.work}</span>
                   </div>
-                  {isOpen('business') && <p className="biz__detail">{b.detail}</p>}
-                </div>
-              </article>
-            ))}
-          </div>
-        </Section>
+                  {p.quote && <p className="poet__quote">「{p.quote}」</p>}
+                  {isOpen('poets') && p.note && <p className="poet__note">{p.note}</p>}
+                </article>
+              ))}
+            </div>
+            {!isOpen('poets') && dynasty.poets.length > 3 && (
+              <p className="sec__hint">{t.poetsMore(dynasty.poets.length - 3)}</p>
+            )}
+          </Section>
+        )}
 
-        <Section
-          id="wars"
-          title="战争与变局"
-          en="Wars"
-          count={`${dynasty.wars.length} 役`}
-          open={isOpen('wars')}
-          onToggle={() => onToggleSection('wars')}
-        >
-          <ol className="war-list">
-            {dynasty.wars.map((w, i) => (
-              <li className="war" key={`${w.year}-${w.name}`}>
-                <span className="war__year">{w.year}</span>
-                <div className="war__main">
-                  <span className="war__name">{w.name}</span>
-                  {isOpen('wars') && <p className="war__result">{w.result}</p>}
-                  {!isOpen('wars') && i === dynasty.wars.length - 1 && (
-                    <span className="war__more">… 展开可看每役结果</span>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Section>
+        {dynasty.business.length > 0 && (
+          <Section
+            title={t.sections.businessCn.title}
+            en={t.sections.businessCn.en}
+            count={t.bizCount(dynasty.business.length)}
+            open={isOpen('business')}
+            onToggle={() => onToggleSection('business')}
+          >
+            <div className="biz-list">
+              {dynasty.business.map((b, i) => (
+                <article className="biz" key={b.name}>
+                  <span className="biz__no">{String(i + 1).padStart(2, '0')}</span>
+                  <div className="biz__main">
+                    <div className="biz__top">
+                      <span className="biz__name">{b.name}</span>
+                      <span className="biz__model">{b.model}</span>
+                    </div>
+                    {isOpen('business') && b.detail && <p className="biz__detail">{b.detail}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </Section>
+        )}
 
-        {expandAll && (
+        {dynasty.wars.length > 0 && (
+          <Section
+            title={t.sections.wars.title}
+            en={t.sections.wars.en}
+            count={t.warCount(dynasty.wars.length)}
+            open={isOpen('wars')}
+            onToggle={() => onToggleSection('wars')}
+          >
+            <ol className="war-list">
+              {dynasty.wars.map((w, i) => (
+                <li className="war" key={`${w.year}-${w.name}`}>
+                  <span className="war__year">{w.year}</span>
+                  <div className="war__main">
+                    <span className="war__name">{w.name}</span>
+                    {isOpen('wars') && w.result && <p className="war__result">{w.result}</p>}
+                    {!isOpen('wars') && i === dynasty.wars.length - 1 && (
+                      <span className="war__more">{t.warsMore}</span>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Section>
+        )}
+
+        {expandAll && dynasty.deepDive.length > 0 && (
           <section className="sec sec--deep">
             <header className="sec__head">
               <div className="sec__titles">
-                <h3>深度解读</h3>
-                <span className="sec__en">Deep Dive</span>
+                <h3>{t.sections.deep.title}</h3>
+                <span className="sec__en">{t.sections.deep.en}</span>
               </div>
             </header>
             <div className="long-text">

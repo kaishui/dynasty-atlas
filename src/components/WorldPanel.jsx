@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import { useI18n } from '../i18n/LangContext.jsx';
 
 export default function WorldPanel({ dynasty, period, activeRegion, onSelectRegion }) {
+  const { t } = useI18n();
   const cardRefs = useRef([]);
 
   useEffect(() => {
@@ -14,7 +16,7 @@ export default function WorldPanel({ dynasty, period, activeRegion, onSelectRegi
       <div className="panel__inner">
         <header className="panel__head" key={dynasty.id}>
           <div className="panel__titleRow">
-            <h2 className="panel__name">同期世界</h2>
+            <h2 className="panel__name">{t.worldTitle}</h2>
             <div className="panel__meta">
               <span className="panel__full">{period.era}</span>
               <span className="panel__pinyin">World</span>
@@ -47,9 +49,7 @@ export default function WorldPanel({ dynasty, period, activeRegion, onSelectRegi
           ))}
         </div>
 
-        <p className="world-panel__note">
-          世界底图为教学示意：仅绘陆块轮廓，不表示任何国界与领土主张；区域坐标为文明核心城市的近似定位。
-        </p>
+        <p className="world-panel__note">{t.worldNote}</p>
       </div>
     </aside>
   );

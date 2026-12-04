@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { WW, WH, WORLD_LAND } from '../data/world.js';
 import { LAND_HI } from '../data/worldLandHi.js';
 import { projectWorld, makeViewBox } from '../data/worldGeo.js';
+import { useI18n } from '../i18n/LangContext.jsx';
 
 const ringPath = (ring) =>
   `M${ring.map((p) => projectWorld(p).map((n) => n.toFixed(1)).join(',')).join('L')}Z`;
@@ -36,7 +37,24 @@ function periodBounds(period, realm) {
 }
 
 export default function RealmMap({ realm, period }) {
+  const { lang, t } = useI18n();
   const frameRef = useRef(null);
+  const [admin, setAdmin] = useState(null);
+  const [showAdmin, setShowAdmin] = useState(true);
+
+  // 现代州／省级行政界线：体积较大，进列国志时才异步加载
+  useEffect(() => {
+    let alive = true;
+    import('../data/adminLines.js')
+      .then((m) => {
+        if (alive) setAdmin(m.ADMIN_LINES);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const bbox = periodBounds(period, realm);
   const vb = makeViewBox(bbox, realm.aspect || 1.5);
   const u = vb.w / 760;
@@ -211,6 +229,15 @@ export default function RealmMap({ realm, period }) {
           ))}
         </g>
 
+        {/* 现代州／省界线（不含国界） */}
+        {showAdmin && admin && (
+          <g className="radmin">
+            {admin.map((d, i) => (
+              <path key={i} d={d} strokeWidth={px(0.8)} />
+            ))}
+          </g>
+        )}
+
         {/* 疆域：填充与界线都裁在陆块上 */}
         {territory && (
           <g className="rterritory" clipPath="url(#rlandClip)">
@@ -287,9 +314,23 @@ export default function RealmMap({ realm, period }) {
           <em>{period.years}</em>
         </span>
         <span className="map-caption__text">{period.tagline}</span>
-        <span className="realm-legend">◎ 都城　· 城市　× 战场</span>
-        <span className="world-caption__note">示意底图 · 仅绘陆块 · 不含国界</span>
-        <span className="swipe-hint">← 左右滑动查看全图 →</span>
+        <span className="realm-legend">
+          ◎ {t.capital}　· {t.city}　× {t.battle}
+        </span>
+        <span className="world-caption__note">{showAdmin && admin ? t.baseNoteAdmin : t.baseNote}</span>
+        {lang === 'en' && <span className="map-labels-note">{t.mapLabelsNote}</span>}
+        <span className="swipe-hint">{t.swipe}</span>
+        <div className="map-switches">
+          <button
+            type="button"
+            className={`map-switch ${showAdmin ? 'is-on' : ''}`}
+            onClick={() => setShowAdmin((v) => !v)}
+            aria-pressed={showAdmin}
+          >
+            <span className="map-switch__dot" />
+            {t.adminSwitch}
+          </button>
+        </div>
       </div>
     </div>
   );

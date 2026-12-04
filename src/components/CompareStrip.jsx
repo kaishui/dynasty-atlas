@@ -1,13 +1,15 @@
 import React from 'react';
+import { useI18n } from '../i18n/LangContext.jsx';
 
 const MAX = 1400;
 
 export default function CompareStrip({ dynasties, activeId, onSelect }) {
+  const { t } = useI18n();
   return (
     <section className="compare">
       <header className="compare__head">
-        <h2>疆域面积横向对照</h2>
-        <p>单位：万平方公里。数值为各时期最大控制范围的教学估算，不同史料差异较大，仅作量级比较。</p>
+        <h2>{t.compareTitle}</h2>
+        <p>{t.compareNote}</p>
       </header>
       <div className="compare__body">
         {dynasties.map((d) => (

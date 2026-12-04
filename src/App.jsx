@@ -11,6 +11,9 @@ import {
   DEFAULT_REALM,
   getPeriod,
 } from './data/realms/index.js';
+import { UI } from './i18n/ui.js';
+import { LangProvider } from './i18n/LangContext.jsx';
+import { enDynasty, enPeriod, enRealm, enWorld, dynastyEn, realmEnPeriod, enYears } from './i18n/en/index.js';
 import Timeline from './components/Timeline.jsx';
 import HistoricalMap from './components/HistoricalMap.jsx';
 import DetailPanel from './components/DetailPanel.jsx';
@@ -23,6 +26,18 @@ import RealmMap from './components/RealmMap.jsx';
 import RealmPanel from './components/RealmPanel.jsx';
 
 const isDynasty = (id) => dynasties.some((d) => d.id === id);
+
+function readLang() {
+  const q = new URLSearchParams(window.location.search).get('lang');
+  if (q === 'en' || q === 'zh') return q;
+  try {
+    const saved = localStorage.getItem('atlas-lang');
+    if (saved === 'en' || saved === 'zh') return saved;
+  } catch (e) {
+    /* 隐私模式下忽略 */
+  }
+  return 'zh';
+}
 
 function parseHash() {
   const h = decodeURIComponent(window.location.hash.replace('#', ''));
@@ -47,7 +62,10 @@ export default function App() {
   const [expandAll, setExpandAll] = useState(false);
   const [openMap, setOpenMap] = useState({});
   const [activeRegion, setActiveRegion] = useState(null);
+  const [lang, setLangState] = useState(readLang);
   const panelRef = useRef(null);
+
+  const t = UI[lang] || UI.zh;
 
   useEffect(() => {
     const hash =
@@ -56,8 +74,25 @@ export default function App() {
         : view === 'world'
           ? `#world/${activeId}`
           : `#${activeId}`;
-    window.history.replaceState(null, '', hash);
-  }, [activeId, view, realmId, periodId]);
+    window.history.replaceState(null, '', `${lang === 'en' ? '?lang=en' : ''}${hash}`);
+  }, [activeId, view, realmId, periodId, lang]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.title =
+      lang === 'en'
+        ? 'Atlas of Chinese Dynasties · Territory · Poets · Trade · Wars'
+        : '中华朝代疆域图志 · 疆域 · 诗人 · 商业 · 战事';
+  }, [lang]);
+
+  const setLang = useCallback((next) => {
+    setLangState(next);
+    try {
+      localStorage.setItem('atlas-lang', next);
+    } catch (e) {
+      /* 忽略 */
+    }
+  }, []);
 
   useEffect(() => {
     const onHash = () => {
@@ -78,6 +113,15 @@ export default function App() {
   const realm = REALM_BY_ID[realmId] || REALMS[0];
   const realmPeriod = getPeriod(realm.id, periodId);
   const periodIndex = realm.periods.findIndex((p) => p.id === realmPeriod.id);
+
+  // ---- 英文视图（缺英译的字段自动回退中文） ----
+  const en = lang === 'en';
+  const dynastyView = en ? enDynasty(dynasty, dynastyEn(dynasty.id)) : dynasty;
+  const worldView = en ? enWorld(period, dynasty.id) : period;
+  const realmView = en ? enRealm(realm) : realm;
+  const realmPeriodView = en
+    ? enPeriod(realmPeriod, realmEnPeriod(realm.id, realmPeriod.id))
+    : realmPeriod;
 
   const covered = useMemo(
     () => PROVINCES.filter((p) => inDynasty(p.center, dynasty)).map((p) => p.name),
@@ -171,224 +215,232 @@ export default function App() {
 
   const timelineItems =
     view === 'realm'
-      ? realm.periods.map((p) => ({ id: p.id, name: p.name, years: p.years, color: realm.color }))
-      : dynasties;
+      ? realm.periods.map((p) => ({
+          id: p.id,
+          name: en ? realmPeriodViewName(realm, p.id) : p.name,
+          years: en ? enYears(p.years) : p.years,
+          color: realm.color,
+        }))
+      : dynasties.map((d) => ({
+          id: d.id,
+          name: en ? enDynasty(d, dynastyEn(d.id)).name : d.name,
+          years: en ? enYears(d.years) : d.years,
+          color: d.color,
+        }));
+
+  const realmBarItems = en
+    ? REALMS.map((r) => enRealm(r))
+    : REALMS;
+
+  const compareItems = en
+    ? dynasties.map((d) => ({ ...d, name: enDynasty(d, dynastyEn(d.id)).name }))
+    : dynasties;
 
   return (
-    <div className={`app ${view === 'world' ? 'is-world' : ''} ${view === 'realm' ? 'is-realm' : ''}`}>
-      <header className="masthead">
-        <div className="masthead__left">
-          <div className="seal" aria-hidden="true">
-            <span>史</span>
-            <span>图</span>
+    <LangProvider lang={lang} setLang={setLang}>
+      <div className={`app ${view === 'world' ? 'is-world' : ''} ${view === 'realm' ? 'is-realm' : ''} ${en ? 'is-en' : ''}`}>
+        <header className="masthead">
+          <div className="masthead__left">
+            <div className="seal" aria-hidden="true">
+              <span>史</span>
+              <span>图</span>
+            </div>
+            <div>
+              <h1>{t.title}</h1>
+              <p className="masthead__sub">{t.sub}</p>
+            </div>
           </div>
-          <div>
-            <h1>中华朝代疆域图志</h1>
-            <p className="masthead__sub">
-              以地图为经，以诗、商、战为纬 · 中国疆域 · 同期世界 · 列国别史
-            </p>
+          <div className="masthead__right">
+            {view === 'realm' ? (
+              <>
+                <div className="masthead__stat">
+                  <span>{REALMS.length}</span>
+                  <em>{t.stats.volumes}</em>
+                </div>
+                <div className="masthead__stat">
+                  <span>{REALM_PERIOD_TOTAL}</span>
+                  <em>{t.stats.realmPeriods}</em>
+                </div>
+                <div className="masthead__stat">
+                  <span>{realm.periods.length}</span>
+                  <em>{t.stats.thisVolume}</em>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="masthead__stat">
+                  <span>10</span>
+                  <em>{t.stats.periods}</em>
+                </div>
+                <div className="masthead__stat">
+                  <span>{en ? '1046 BC' : '前1046'}</span>
+                  <em>{t.stats.from}</em>
+                </div>
+                <div className="masthead__stat">
+                  <span>1912</span>
+                  <em>{t.stats.to}</em>
+                </div>
+              </>
+            )}
+            <button
+              type="button"
+              className="lang-toggle"
+              onClick={() => setLang(en ? 'zh' : 'en')}
+              title={t.langTitle}
+              aria-label={t.langTitle}
+            >
+              {t.langButton}
+            </button>
           </div>
+        </header>
+
+        <div className="modebar">
+          <div className="modebar__tabs" role="tablist" aria-label={t.viewMode}>
+            {['cn', 'world', 'realm'].map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={view === key}
+                className={`modebar__tab ${view === key ? 'is-on' : ''}`}
+                onClick={() => changeView(key)}
+              >
+                <span className="modebar__glyph">{t.tabs[key].glyph}</span>
+                {t.tabs[key].label}
+              </button>
+            ))}
+          </div>
+          <p className="modebar__hint">{t.hints[view]}</p>
         </div>
-        <div className="masthead__right">
-          {view === 'realm' ? (
-            <>
-              <div className="masthead__stat">
-                <span>{REALMS.length}</span>
-                <em>列国分卷</em>
-              </div>
-              <div className="masthead__stat">
-                <span>{REALM_PERIOD_TOTAL}</span>
-                <em>历史时期</em>
-              </div>
-              <div className="masthead__stat">
-                <span>{realm.periods.length}</span>
-                <em>本卷时期</em>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="masthead__stat">
-                <span>10</span>
-                <em>历史时期</em>
-              </div>
-              <div className="masthead__stat">
-                <span>前1046</span>
-                <em>起于西周</em>
-              </div>
-              <div className="masthead__stat">
-                <span>1912</span>
-                <em>止于清帝退位</em>
-              </div>
-            </>
-          )}
-        </div>
-      </header>
 
-      <div className="modebar">
-        <div className="modebar__tabs" role="tablist" aria-label="视图模式">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'cn'}
-            className={`modebar__tab ${view === 'cn' ? 'is-on' : ''}`}
-            onClick={() => changeView('cn')}
-          >
-            <span className="modebar__glyph">舆</span>
-            中国疆域
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'world'}
-            className={`modebar__tab ${view === 'world' ? 'is-on' : ''}`}
-            onClick={() => changeView('world')}
-          >
-            <span className="modebar__glyph">寰</span>
-            同期世界
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'realm'}
-            className={`modebar__tab ${view === 'realm' ? 'is-on' : ''}`}
-            onClick={() => changeView('realm')}
-          >
-            <span className="modebar__glyph">邦</span>
-            列国志
-          </button>
-        </div>
-        <p className="modebar__hint">
-          {view === 'cn'
-            ? '疆域范围 · 今日省区 · 古区划 · 诗人 · 商业 · 战事'
-            : view === 'world'
-              ? '同一时期，其他文明在做什么 —— 世界地图 · 区域大事 · 中西对照年表'
-              : '分卷细读他国：疆域 · 制度 · 文人与思想 · 商业 · 战事'}
-        </p>
-      </div>
+        {view === 'realm' && <RealmBar realms={realmBarItems} activeId={realm.id} onSelect={selectRealm} />}
 
-      {view === 'realm' && <RealmBar realms={REALMS} activeId={realm.id} onSelect={selectRealm} />}
+        <Timeline
+          items={timelineItems}
+          activeId={view === 'realm' ? realmPeriod.id : activeId}
+          onSelect={view === 'realm' ? selectPeriod : select}
+          label={t.timeline}
+        />
 
-      <Timeline items={timelineItems} activeId={view === 'realm' ? realmPeriod.id : activeId} onSelect={view === 'realm' ? selectPeriod : select} />
-
-      {view === 'cn' && (
-        <main className="stage">
-          <div className="stage__left">
-            <HistoricalMap
-              dynasty={dynasty}
-              total={dynasties.length}
-              index={index}
+        {view === 'cn' && (
+          <main className="stage">
+            <div className="stage__left">
+              <HistoricalMap
+                dynasty={dynastyView}
+                total={dynasties.length}
+                index={index}
+                covered={covered}
+                regionInfo={regionInfo}
+              />
+              <CompareStrip dynasties={compareItems} activeId={activeId} onSelect={select} />
+            </div>
+            <DetailPanel
+              dynasty={dynastyView}
               covered={covered}
-              regionInfo={regionInfo}
+              regions={regionInfo.groups.map((g) => g.name)}
+              expandAll={expandAll}
+              openMap={openMap}
+              onToggleSection={toggleSection}
+              onExpandAll={() => setExpandAll((v) => !v)}
+              panelRef={panelRef}
             />
-            <CompareStrip dynasties={dynasties} activeId={activeId} onSelect={select} />
-          </div>
-          <DetailPanel
-            dynasty={dynasty}
-            covered={covered}
-            regions={regionInfo.groups.map((g) => g.name)}
-            expandAll={expandAll}
-            openMap={openMap}
-            onToggleSection={toggleSection}
-            onExpandAll={() => setExpandAll((v) => !v)}
-            panelRef={panelRef}
-          />
-        </main>
-      )}
+          </main>
+        )}
 
-      {view === 'world' && (
-        <main className="stage stage--world">
-          <div className="stage__left">
-            <WorldMap
-              dynasty={dynasty}
-              period={period}
+        {view === 'world' && (
+          <main className="stage stage--world">
+            <div className="stage__left">
+              <WorldMap
+                dynasty={dynastyView}
+                period={worldView}
+                activeRegion={activeRegion}
+                onSelectRegion={setActiveRegion}
+              />
+              <div className="cn-brief">
+                <div className="cn-brief__head">
+                  <span className="cn-brief__label">{t.worldChinaNow}</span>
+                  <h3>
+                    {dynastyView.name}
+                    <em>{dynastyView.years}</em>
+                  </h3>
+                </div>
+                <p className="cn-brief__tagline">{dynastyView.tagline}</p>
+                <div className="cn-brief__stats">
+                  <span>
+                    <em>{dynasty.area}</em> {t.areaUnitLong}
+                  </span>
+                  <span>
+                    <em>{dynastyView.capital}</em> {t.capital}
+                  </span>
+                  <span>
+                    <em>{dynastyView.poets.length}</em> {en ? 'poets' : '位代表诗人'}
+                  </span>
+                </div>
+                <button type="button" className="ghost-btn" onClick={() => changeView('cn')}>
+                  {t.backToChina}
+                </button>
+              </div>
+              <WorldCompare period={worldView} />
+            </div>
+            <WorldPanel
+              dynasty={dynastyView}
+              period={worldView}
               activeRegion={activeRegion}
               onSelectRegion={setActiveRegion}
             />
-            <div className="cn-brief">
-              <div className="cn-brief__head">
-                <span className="cn-brief__label">同一时刻的中国</span>
-                <h3>
-                  {dynasty.name}
-                  <em>{dynasty.years}</em>
-                </h3>
-              </div>
-              <p className="cn-brief__tagline">{dynasty.tagline}</p>
-              <div className="cn-brief__stats">
-                <span>
-                  <em>{dynasty.area}</em> 万平方公里
-                </span>
-                <span>
-                  <em>{dynasty.capital}</em> 都城
-                </span>
-                <span>
-                  <em>{dynasty.poets.length}</em> 位代表诗人
-                </span>
-              </div>
-              <button type="button" className="ghost-btn" onClick={() => changeView('cn')}>
-                回到中国地图 →
-              </button>
-            </div>
-            <WorldCompare period={period} />
-          </div>
-          <WorldPanel
-            dynasty={dynasty}
-            period={period}
-            activeRegion={activeRegion}
-            onSelectRegion={setActiveRegion}
-          />
-        </main>
-      )}
+          </main>
+        )}
 
-      {view === 'realm' && (
-        <main className="stage stage--realm">
-          <div className="stage__left">
-            <RealmMap realm={realm} period={realmPeriod} />
-            <div className="realm-note">
-              <div className="realm-note__head">
-                <span className="realm-note__label">本卷提要</span>
-                <h3>
-                  {realm.full}
-                  <em>{realm.years}</em>
-                </h3>
-              </div>
-              <p>{realm.note}</p>
-              <div className="realm-note__stats">
-                <span>
-                  <em>{realm.periods.length}</em> 个时期
-                </span>
-                <span>
-                  <em>{realmPeriod.capital}</em> 都城
-                </span>
-                <span>
-                  <em>{realmPeriod.area}</em> 万平方公里（示意）
-                </span>
+        {view === 'realm' && (
+          <main className="stage stage--realm">
+            <div className="stage__left">
+              <RealmMap realm={realmView} period={realmPeriodView} />
+              <div className="realm-note">
+                <div className="realm-note__head">
+                  <span className="realm-note__label">{t.realmDigest}</span>
+                  <h3>
+                    {realmView.full}
+                    <em>{realmView.years}</em>
+                  </h3>
+                </div>
+                <p>{realmView.note}</p>
+                <div className="realm-note__stats">
+                  <span>
+                    <em>{realm.periods.length}</em> {en ? t.realmPeriods : '个时期'}
+                  </span>
+                  <span>
+                    <em>{realmPeriodView.capital}</em> {t.capital}
+                  </span>
+                  <span>
+                    <em>{realmPeriod.area}</em> {t.areaUnitSchematic}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-          <RealmPanel
-            realm={realm}
-            period={realmPeriod}
-            expandAll={expandAll}
-            openMap={openMap}
-            onToggleSection={toggleSection}
-            onExpandAll={() => setExpandAll((v) => !v)}
-            onJumpChina={jumpChina}
-            panelRef={panelRef}
-          />
-        </main>
-      )}
+            <RealmPanel
+              realm={realmView}
+              period={realmPeriodView}
+              expandAll={expandAll}
+              openMap={openMap}
+              onToggleSection={toggleSection}
+              onExpandAll={() => setExpandAll((v) => !v)}
+              onJumpChina={jumpChina}
+              panelRef={panelRef}
+            />
+          </main>
+        )}
 
-      <footer className="foot">
-        <p>
-          本页所有地图均为<strong>教学示意</strong>：当代省界取自公开的行政区划边界数据，历史疆域按大致范围手绘，
-          用于呈现各时期的控制区域、相对位置与今日省区的对应关系，<strong>不构成精确边界主张，不作为任何测绘或领土依据</strong>。
-          中国国界与领土范围以国家发布的<strong>标准地图</strong>为准；南海诸岛见右下角插图。世界底图与列国疆域仅绘陆块轮廓与示意范围，不含国界线。
-        </p>
-        <p className="foot__meta">
-          数据整理：时代特征 · 代表诗人 · 商业模式 · 重大战事 · 同期世界 · 列国别史｜技术：React + SVG 手绘投影｜
-          键盘 ← → 可切换朝代或时期
-        </p>
-      </footer>
-    </div>
+        <footer className="foot">
+          <p>{t.footerNote}</p>
+          <p className="foot__meta">{t.footerMeta}</p>
+        </footer>
+      </div>
+    </LangProvider>
   );
+}
+
+// 列国志时间轴的英文期名
+function realmPeriodViewName(realm, periodId) {
+  const e = realmEnPeriod(realm.id, periodId);
+  return e?.name || realm.periods.find((p) => p.id === periodId)?.name || '';
 }

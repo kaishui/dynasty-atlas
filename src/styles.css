@@ -1279,3 +1279,70 @@ body {
   color: var(--muted);
   border: 1px solid var(--line-strong);
 }
+
+/* ============ 语言切换 ============ */
+.lang-toggle {
+  margin-left: 14px;
+  padding: 3px 11px;
+  background: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.lang-toggle:hover { color: var(--red); border-color: rgba(157, 41, 51, 0.45); }
+
+/* 现代州／省级界线（不含国界） */
+.radmin path {
+  fill: none;
+  stroke: rgba(116, 94, 66, 0.34);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 英文排版：拉丁字母不需要汉字那样的字距 */
+.is-en .masthead h1 { letter-spacing: 0.01em; }
+.is-en .masthead__sub,
+.is-en .modebar__hint,
+.is-en .panel__pinyin,
+.is-en .sec__en { letter-spacing: 0.06em; }
+.is-en .panel__name { letter-spacing: 0.005em; font-size: 38px; line-height: 1.15; }
+.is-en .panel__full,
+.is-en .panel__tagline,
+.is-en .panel__realmName { letter-spacing: 0.01em; }
+.is-en .feature-list li,
+.is-en .poet__note,
+.is-en .biz__detail,
+.is-en .war__result,
+.is-en .long-text p,
+.is-en .covered__note,
+.is-en .cn-brief__tagline { letter-spacing: 0.004em; line-height: 1.75; }
+.is-en .tl-item__name,
+.is-en .realmbar__name,
+.is-en .war__name,
+.is-en .biz__name,
+.is-en .poet__name { letter-spacing: 0.01em; }
+.is-en .modebar__tab,
+.is-en .map-switch,
+.is-en .ghost-btn { letter-spacing: 0.04em; }
+.is-en .tl-item { min-width: 112px; }
+.modebar__glyph { margin-right: 7px; }
+.is-en .realmbar__item { min-width: 128px; }
+.modebar__tab { white-space: nowrap; }
+@media (max-width: 767px) {
+  .modebar__tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+.is-en .masthead__stat em { white-space: nowrap; }
+.is-en .masthead h1 { font-size: 30px; }
+@media (max-width: 767px) { .is-en .masthead h1 { font-size: 25px; } }
+.map-labels-note {
+  width: 100%;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+}

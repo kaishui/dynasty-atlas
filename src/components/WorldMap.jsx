@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { WW, WH, WORLD_LAND } from '../data/world.js';
 import { projectWorld } from '../data/worldGeo.js';
+import { useI18n } from '../i18n/LangContext.jsx';
 
 export { projectWorld };
 
@@ -10,6 +11,7 @@ const LON_LINES = [-150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150];
 const LAT_LINES = [60, 30, 0, -30];
 
 export default function WorldMap({ dynasty, period, activeRegion, onSelectRegion }) {
+  const { lang, t } = useI18n();
   const [cx, cy] = projectWorld(CHINA);
   const frameRef = useRef(null);
 
@@ -51,7 +53,7 @@ export default function WorldMap({ dynasty, period, activeRegion, onSelectRegion
         viewBox={`0 0 ${WW} ${WH}`}
         className="map-svg world-svg"
         role="img"
-        aria-label={`${dynasty.full}时期的世界形势示意图`}
+        aria-label={`${dynasty.full} — world map`}
       >
         <defs>
           <linearGradient id="wsea" x1="0" y1="0" x2="0.3" y2="1">
@@ -119,7 +121,7 @@ export default function WorldMap({ dynasty, period, activeRegion, onSelectRegion
         <g className="cartouche">
           <rect x="14" y="12" width="196" height="42" rx="2" />
           <text x="28" y="32" className="cartouche__title">
-            {dynasty.name} 时期的世界
+            {lang === 'en' ? `The world in the age of ${dynasty.name}` : `${dynasty.name} 时期的世界`}
           </text>
           <text x="28" y="46" className="cartouche__year">
             {period.era}
@@ -129,8 +131,8 @@ export default function WorldMap({ dynasty, period, activeRegion, onSelectRegion
       </svg>
       <div className="map-caption world-caption">
         <span className="map-caption__text">{period.headline}</span>
-        <span className="world-caption__note">示意底图 · 仅绘陆块 · 不含国界</span>
-        <span className="swipe-hint">← 左右滑动查看全图 →</span>
+        <span className="world-caption__note">{t.baseNote}</span>
+        <span className="swipe-hint">{t.swipe}</span>
       </div>
     </div>
   );

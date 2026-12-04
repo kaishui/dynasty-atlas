@@ -1,9 +1,11 @@
 import React from 'react';
+import { useI18n } from '../i18n/LangContext.jsx';
 
 export default function RealmBar({ realms, activeId, onSelect }) {
+  const { t } = useI18n();
   return (
-    <nav className="realmbar" aria-label="地区选择">
-      <span className="realmbar__label">列国志</span>
+    <nav className="realmbar" aria-label={t.realmPicker}>
+      <span className="realmbar__label">{t.realmTitle}</span>
       <div className="realmbar__list">
         {realms.map((r) => (
           <button
