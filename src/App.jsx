@@ -79,6 +79,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.body.classList.toggle('is-en', lang === 'en');
     document.title =
       lang === 'en'
         ? 'Atlas of Chinese Dynasties · Territory · Poets · Trade · Wars'

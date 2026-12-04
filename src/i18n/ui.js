@@ -160,7 +160,7 @@ export const UI = {
     legendTerritory: 'Territory (schematic)',
     legendCapital: 'Capital',
     legendBattle: 'Major battle',
-    mapLabelsNote: 'Place names keep the traditional Chinese transcriptions (e.g. 伦蒂尼恩 = Londinium)',
+    mapLabelsNote: 'Place names in historical Chinese transcription',
 
     showMore: 'Show more detail',
     collapse: 'Collapse',

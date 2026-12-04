@@ -298,6 +298,17 @@ export default function RealmMap({ realm, period }) {
           })}
         </g>
 
+        {lang === 'en' && (
+          <text
+            x={vb.x + px(10)}
+            y={vb.y + vb.h - px(9)}
+            className="rmap-note"
+            fontSize={px(9.6)}
+          >
+            {t.mapLabelsNote}
+          </text>
+        )}
+
         {/* 位置索引图 */}
         <g className="rinset" transform={`translate(${insetX} ${insetY}) scale(${insetS})`}>
           <rect x="0" y="0" width={WW} height={WH} fill="#e7eee9" stroke="#a99a7d" strokeWidth={px(0.9) / insetS} />
@@ -317,8 +328,7 @@ export default function RealmMap({ realm, period }) {
         <span className="realm-legend">
           ◎ {t.capital}　· {t.city}　× {t.battle}
         </span>
-        <span className="world-caption__note">{showAdmin && admin ? t.baseNoteAdmin : t.baseNote}</span>
-        {lang === 'en' && <span className="map-labels-note">{t.mapLabelsNote}</span>}
+        <span className="world-caption__note">{showAdmin ? t.baseNoteAdmin : t.baseNote}</span>
         <span className="swipe-hint">{t.swipe}</span>
         <div className="map-switches">
           <button

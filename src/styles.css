@@ -1339,10 +1339,16 @@ body {
 .is-en .masthead__stat em { white-space: nowrap; }
 .is-en .masthead h1 { font-size: 30px; }
 @media (max-width: 767px) { .is-en .masthead h1 { font-size: 25px; } }
-.map-labels-note {
-  width: 100%;
-  font-size: 10px;
-  color: var(--muted);
+.rmap-note {
+  fill: rgba(90, 74, 52, 0.55);
   letter-spacing: 0.02em;
-  opacity: 0.8;
+  pointer-events: none;
 }
+
+/* 英文优先用拉丁字体，避免思源黑体把 ’ 排成全角 */
+body.is-en,
+.is-en {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans SC', sans-serif;
+  --font-serif: Georgia, 'Iowan Old Style', 'Times New Roman', 'Noto Serif SC', serif;
+}
+@media (max-width: 767px) { .rmap-note { display: none; } }
