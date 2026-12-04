@@ -138,8 +138,8 @@ export default function RealmMap({ realm, period }) {
 
     const chosen =
       cands.find((c) => inFrame(c) && free(c)) ||
-      cands.find((c) => free(c)) ||
       cands.find((c) => inFrame(c)) ||
+      cands.find((c) => free(c)) ||
       cands[0];
 
     placed.push({
