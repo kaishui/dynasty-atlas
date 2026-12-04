@@ -11,10 +11,13 @@ import {
   DEFAULT_REALM,
   getPeriod,
 } from './data/realms/index.js';
+import { DYNASTY_PERIODS, periodIndex as periodPosOf } from './data/dynastyPeriods.js';
+import { campaignOf } from './data/campaigns.js';
 import { UI } from './i18n/ui.js';
 import { LangProvider } from './i18n/LangContext.jsx';
 import { enDynasty, enPeriod, enRealm, enWorld, dynastyEn, realmEnPeriod, enYears } from './i18n/en/index.js';
 import Timeline from './components/Timeline.jsx';
+import PeriodBar from './components/PeriodBar.jsx';
 import HistoricalMap from './components/HistoricalMap.jsx';
 import DetailPanel from './components/DetailPanel.jsx';
 import CompareStrip from './components/CompareStrip.jsx';
@@ -62,6 +65,8 @@ export default function App() {
   const [expandAll, setExpandAll] = useState(false);
   const [openMap, setOpenMap] = useState({});
   const [activeRegion, setActiveRegion] = useState(null);
+  const [dynastyPeriodId, setDynastyPeriodId] = useState(null);
+  const [battleFocus, setBattleFocus] = useState(null);
   const [lang, setLangState] = useState(readLang);
   const panelRef = useRef(null);
 
@@ -123,9 +128,48 @@ export default function App() {
   const realmPeriod = getPeriod(realm.id, periodId);
   const periodIndex = realm.periods.findIndex((p) => p.id === realmPeriod.id);
 
+  // ---- 分期：同一朝代内部再分阶段 ----
+  const periodList = DYNASTY_PERIODS[dynasty.id] || null;
+  const activePeriod = periodList
+    ? periodList.find((p) => p.id === dynastyPeriodId) || periodList[0]
+    : null;
+  const periodPos = activePeriod ? periodPosOf(dynasty.id, activePeriod.id) : -1;
+  const prevPeriodInDynasty = periodPos > 0 ? periodList[periodPos - 1] : null;
+
+  // 上一期疆域：优先同一朝代的前一期，否则退回上一个朝代（最后一期）
+  const prevEntry = (() => {
+    if (prevPeriodInDynasty) return prevPeriodInDynasty;
+    if (index > 0) {
+      const prevDyn = dynasties[index - 1];
+      const list = DYNASTY_PERIODS[prevDyn.id];
+      if (list) return list[list.length - 1];
+      return prevDyn;
+    }
+    return null;
+  })();
+  const prevTerritory = prevEntry ? prevEntry.territory : null;
+  const areaDelta = prevPeriodInDynasty
+    ? activePeriod.area - prevPeriodInDynasty.area
+    : null;
+
+  const campaign = campaignOf(dynasty.id);
+
   // ---- 英文视图（缺英译的字段自动回退中文） ----
   const en = lang === 'en';
-  const dynastyView = en ? enDynasty(dynasty, dynastyEn(dynasty.id)) : dynasty;
+  const baseView = en ? enDynasty(dynasty, dynastyEn(dynasty.id)) : dynasty;
+  const dynastyView = activePeriod
+    ? {
+        ...baseView,
+        periodName: en ? activePeriod.nameEn : activePeriod.name,
+        years: en ? activePeriod.yearsEn : activePeriod.years,
+        span: activePeriod.span,
+        area: activePeriod.area,
+        pop: en ? activePeriod.popEn : activePeriod.pop,
+        tagline: en ? activePeriod.taglineEn : activePeriod.tagline,
+        territory: activePeriod.territory,
+        period: activePeriod,
+      }
+    : baseView;
   const worldView = en ? enWorld(period, dynasty.id) : period;
   const realmView = en ? enRealm(realm) : realm;
   const realmPeriodView = en
@@ -133,8 +177,8 @@ export default function App() {
     : realmPeriod;
 
   const covered = useMemo(
-    () => PROVINCES.filter((p) => inDynasty(p.center, dynasty)).map((p) => p.name),
-    [dynasty]
+    () => PROVINCES.filter((p) => inDynasty(p.center, dynastyView)).map((p) => p.name),
+    [dynasty, activePeriod]
   );
 
   const regionInfo = useMemo(() => {
@@ -168,8 +212,15 @@ export default function App() {
 
   const select = useCallback((id) => {
     setActiveId(id);
+    setDynastyPeriodId(null);
+    setBattleFocus(null);
     setOpenMap({});
     setActiveRegion(null);
+  }, []);
+
+  const selectDynastyPeriod = useCallback((id) => {
+    setDynastyPeriodId(id);
+    setBattleFocus(null);
   }, []);
 
   const selectPeriod = useCallback((id) => {
@@ -199,6 +250,14 @@ export default function App() {
 
   const step = useCallback(
     (delta) => {
+      if (view === 'cn' && periodList && delta > 0 && periodPos < periodList.length - 1) {
+        setDynastyPeriodId(periodList[periodPos + 1].id);
+        return;
+      }
+      if (view === 'cn' && periodList && delta < 0 && periodPos > 0) {
+        setDynastyPeriodId(periodList[periodPos - 1].id);
+        return;
+      }
       if (view === 'realm') {
         const next = (periodIndex + delta + realm.periods.length) % realm.periods.length;
         selectPeriod(realm.periods[next].id);
@@ -207,7 +266,7 @@ export default function App() {
       const next = (index + delta + dynasties.length) % dynasties.length;
       select(dynasties[next].id);
     },
-    [view, periodIndex, realm, index, select, selectPeriod]
+    [view, periodIndex, realm, index, select, selectPeriod, periodList, periodPos]
   );
 
   useEffect(() => {
@@ -221,6 +280,12 @@ export default function App() {
   }, [step]);
 
   const toggleSection = (key) => setOpenMap((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  // 点击地图上的战场标记 → 展开战事栏并高亮对应条目
+  const focusBattle = useCallback((place) => {
+    setBattleFocus(place.name);
+    setOpenMap((prev) => ({ ...prev, wars: true }));
+  }, []);
 
   const timelineItems =
     view === 'realm'
@@ -331,6 +396,16 @@ export default function App() {
           label={t.timeline}
         />
 
+        {view === 'cn' && periodList && (
+          <PeriodBar
+            periods={en ? periodList.map((p) => ({ ...p, name: p.nameEn, years: p.yearsEn })) : periodList}
+            activeId={activePeriod.id}
+            onSelect={selectDynastyPeriod}
+            label={t.periods}
+            color={dynasty.color}
+          />
+        )}
+
         {view === 'cn' && (
           <main className="stage">
             <div className="stage__left">
@@ -340,6 +415,10 @@ export default function App() {
                 index={index}
                 covered={covered}
                 regionInfo={regionInfo}
+                prevTerritory={prevTerritory}
+                campaign={campaign}
+                battleFocus={battleFocus}
+                onBattle={focusBattle}
               />
               <CompareStrip dynasties={compareItems} activeId={activeId} onSelect={select} />
             </div>
@@ -352,6 +431,9 @@ export default function App() {
               onToggleSection={toggleSection}
               onExpandAll={() => setExpandAll((v) => !v)}
               panelRef={panelRef}
+              period={activePeriod}
+              areaDelta={areaDelta}
+              battleFocus={battleFocus}
             />
           </main>
         )}
@@ -376,7 +458,7 @@ export default function App() {
                 <p className="cn-brief__tagline">{dynastyView.tagline}</p>
                 <div className="cn-brief__stats">
                   <span>
-                    <em>{dynasty.area}</em> {t.areaUnitLong}
+                    <em>{t.areaLong(dynastyView.area)}</em>
                   </span>
                   <span>
                     <em>{dynastyView.capital}</em> {t.capital}
@@ -421,7 +503,7 @@ export default function App() {
                     <em>{realmPeriodView.capital}</em> {t.capital}
                   </span>
                   <span>
-                    <em>{realmPeriod.area}</em> {t.areaUnitSchematic}
+                    <em>{t.areaSchematic(realmPeriod.area)}</em>
                   </span>
                 </div>
               </div>

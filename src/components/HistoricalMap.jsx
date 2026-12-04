@@ -5,7 +5,10 @@ import {
 } from '../data/geo.js';
 import { PROVINCES, SOUTH_SEA } from '../data/provinces.js';
 import { EXTRA_PLACES } from '../data/extraPlaces.js';
+import { MODERN_PLACE, MODERN_PLACE_EN, OLD_PLACE_EN } from '../data/placeModern.js';
 import { useI18n } from '../i18n/LangContext.jsx';
+import CampaignOverlay from './CampaignOverlay.jsx';
+import CampaignBar from './CampaignBar.jsx';
 
 // 东亚大陆底图（示意）
 const LAND = [
@@ -27,7 +30,7 @@ function darken(hex, amt = 0.35) {
   return `rgb(${f(r)}, ${f(g)}, ${f(b)})`;
 }
 
-function Place({ place, color, dim }) {
+function Place({ place, color, dim, modern, onBattle, active }) {
   const [x, y] = project([place.lon, place.lat]);
   const isCapital = place.type === 'capital';
   const isBattle = place.type === 'battle';
@@ -36,7 +39,18 @@ function Place({ place, color, dim }) {
   const dy = place.dy ?? 4;
 
   return (
-    <g className="place">
+    <g
+      className={`place ${isBattle ? 'place--battle' : ''} ${active ? 'is-focus' : ''}`}
+      onClick={isBattle && onBattle ? () => onBattle(place) : undefined}
+      role={isBattle && onBattle ? 'button' : undefined}
+      tabIndex={isBattle && onBattle ? 0 : undefined}
+      onKeyDown={
+        isBattle && onBattle
+          ? (e) => (e.key === 'Enter' || e.key === ' ') && onBattle(place)
+          : undefined
+      }
+    >
+      {modern && <title>{`${place.name} · ${modern}`}</title>}
       {isCapital && (
         <>
           <circle cx={x} cy={y} r={9} fill={color} opacity="0.14" />
@@ -72,14 +86,52 @@ function Place({ place, color, dim }) {
 // 省会级小行政区只在悬停时显示名称，避免文字堆叠
 const TINY = new Set(['北京市', '天津市', '上海市', '香港特别行政区', '澳门特别行政区']);
 
-export default function HistoricalMap({ dynasty, total, index, covered, regionInfo }) {
-  const { t } = useI18n();
+export default function HistoricalMap({
+  dynasty,
+  total,
+  index,
+  covered,
+  regionInfo,
+  prevTerritory,
+  campaign,
+  battleFocus,
+  onBattle,
+}) {
+  const { lang, t } = useI18n();
+  const en = lang === 'en';
   const [capX, capY] = project(dynasty.capitalCoord);
+  const cartName = dynasty.periodName ? `${dynasty.name} · ${dynasty.periodName}` : dynasty.full;
   const territoryPath = dynasty.territory.map(toPath).join(' ');
+  // 只把与本期不重合的环画成虚影，否则会在同一条边界上叠出"双线"
+  const prevPath =
+    prevTerritory && prevTerritory.length
+      ? prevTerritory.filter((ring) => !dynasty.territory.includes(ring)).map(toPath).join(' ')
+      : '';
   const [showProv, setShowProv] = useState(true);
   const [showRegion, setShowRegion] = useState(false);
   const [hover, setHover] = useState(null);
+  const [camOn, setCamOn] = useState(false);
+  const [camStep, setCamStep] = useState(0);
+  const [camPlaying, setCamPlaying] = useState(false);
   const frameRef = useRef(null);
+
+  // 换朝代／换分期时，推演自动收起
+  useEffect(() => {
+    setCamOn(false);
+    setCamStep(0);
+    setCamPlaying(false);
+  }, [dynasty.id]);
+
+  // 推演播放：每到一步停 2.4 秒，走完自动停
+  useEffect(() => {
+    if (!camOn || !campaign || !camPlaying) return;
+    if (camStep >= campaign.steps.length - 1) {
+      setCamPlaying(false);
+      return;
+    }
+    const timer = setTimeout(() => setCamStep((i) => i + 1), 2400);
+    return () => clearTimeout(timer);
+  }, [camOn, camPlaying, camStep, campaign]);
 
   // 窄屏时地图可横向滑动，初始定位到都城附近，而不是停在西端
   useEffect(() => {
@@ -192,6 +244,7 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
   );
 
   return (
+    <div className={`map-block ${camOn ? 'is-campaign' : ''}`}>
     <div className="map-frame" ref={frameRef}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
@@ -283,6 +336,21 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
           </g>
         )}
 
+        {/* 上一期疆域：虚线虚影，用来读出这一期是扩张还是收缩 */}
+        {prevPath && (
+          <g className="territory-ghost">
+            <path d={prevPath} fill="none" stroke="#fffaf0" strokeWidth="4" opacity="0.2" />
+            <path
+              d={prevPath}
+              fill="none"
+              stroke="#3f382e"
+              strokeWidth="1.8"
+              strokeDasharray="7 6"
+              opacity="0.85"
+            />
+          </g>
+        )}
+
         {/* 疆域：合并为单一路径，重叠区不会加深 */}
         <g key={dynasty.id} className="territory-group">
           <path
@@ -357,9 +425,24 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
         {/* 地点 */}
         <g className="places">
           {placedPlaces.map((p) => (
-            <Place key={p.name} color={dynasty.color} dim={mutedCities.has(p.name)} place={p} />
+            <Place
+              key={p.name}
+              color={dynasty.color}
+              dim={mutedCities.has(p.name)}
+              place={p}
+              modern={en && MODERN_PLACE_EN[p.name]
+                ? `${OLD_PLACE_EN[p.name] || p.name} · ${MODERN_PLACE_EN[p.name]}`
+                : en ? undefined : MODERN_PLACE[p.name]}
+              onBattle={onBattle}
+              active={battleFocus === p.name}
+            />
           ))}
         </g>
+
+        {/* 战争推演 */}
+        {campaign && camOn && (
+          <CampaignOverlay campaign={campaign} stepIndex={camStep} lang={lang} />
+        )}
 
         {/* 指北针 */}
         <g className="compass" transform={`translate(${W - 62}, 62)`}>
@@ -370,9 +453,11 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
 
         {/* 图名条 */}
         <g className="cartouche" transform="translate(26, 26)">
-          <rect x="0" y="0" width={(dynasty.full.length * 15) + 74} height="46" rx="2" />
-          <text x="14" y="30" className="cartouche__name">{dynasty.full}</text>
-          <text x={(dynasty.full.length * 15) + 26} y="30" className="cartouche__year">{dynasty.years}</text>
+          <rect x="0" y="0" width={cartName.length * (en ? 14.5 : 16) + 74} height="46" rx="2" />
+          <text x="14" y="30" className="cartouche__name">{cartName}</text>
+          <text x={cartName.length * (en ? 14.5 : 16) + 26} y="30" className="cartouche__year">
+            {dynasty.years}
+          </text>
         </g>
 
         {/* 图例 */}
@@ -451,8 +536,51 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
             <span className="map-switch__dot" />
             {t.regionSwitch}
           </button>
+          {campaign && (
+            <button
+              type="button"
+              className={`map-switch ${camOn ? 'is-on' : ''}`}
+              onClick={() => {
+                setCamOn((v) => !v);
+                setCamStep(0);
+                setCamPlaying(false);
+              }}
+              aria-pressed={camOn}
+              title={t.campaign.openHint}
+            >
+              <span className="map-switch__dot" />
+              {t.campaign.open}
+            </button>
+          )}
         </div>
       </div>
+    </div>
+
+      {campaign && camOn && (
+        <CampaignBar
+          campaign={campaign}
+          stepIndex={camStep}
+          playing={camPlaying}
+          onPlay={() => {
+            setCamPlaying((v) => {
+              const next = !v;
+              if (next && camStep >= campaign.steps.length - 1) setCamStep(0);
+              return next;
+            });
+          }}
+          onStep={(d) =>
+            setCamStep((i) => Math.min(campaign.steps.length - 1, Math.max(0, i + d)))
+          }
+          onJump={(i) => {
+            setCamStep(i);
+            setCamPlaying(false);
+          }}
+          onClose={() => {
+            setCamOn(false);
+            setCamPlaying(false);
+          }}
+        />
+      )}
     </div>
   );
 }

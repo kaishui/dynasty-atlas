@@ -58,7 +58,7 @@ export default function RealmPanel({
 
         <div className="stats">
           <Stat label={t.statCapital} value={period.capital} />
-          <Stat label={t.statArea} value={`${period.area} ${t.areaUnit}`} />
+          <Stat label={t.statArea} value={t.area(period.area)} />
           <Stat label={t.statPop} value={period.pop} />
           <Stat label={t.statSpan} value={t.statSpanValue(period.span)} />
         </div>

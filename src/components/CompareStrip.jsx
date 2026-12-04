@@ -24,7 +24,7 @@ export default function CompareStrip({ dynasties, activeId, onSelect }) {
             <span className="cmp-row__track">
               <span className="cmp-row__bar" style={{ width: `${(d.area / MAX) * 100}%` }} />
             </span>
-            <span className="cmp-row__val">{d.area}</span>
+            <span className="cmp-row__val">{t.area(d.area)}</span>
           </button>
         ))}
       </div>

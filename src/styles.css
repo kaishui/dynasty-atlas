@@ -1353,3 +1353,264 @@ body.is-en,
   --font-serif: Georgia, 'Iowan Old Style', 'Times New Roman', 'Noto Serif SC', serif;
 }
 @media (max-width: 767px) { .rmap-note { display: none; } }
+
+/* ============ 朝代分期 ============ */
+.periodbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 4px;
+  background: rgba(255, 252, 244, 0.55);
+}
+.periodbar__label {
+  flex: 0 0 auto;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--red);
+  border-right: 1px solid var(--line);
+  padding-right: 12px;
+}
+.periodbar__list {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+.periodbar__item {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.periodbar__item:hover { background: rgba(74, 58, 36, 0.06); }
+.periodbar__item.is-active {
+  border-color: var(--pc);
+  background: #fffcf4;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--pc);
+}
+.periodbar__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pc);
+  opacity: 0.5;
+}
+.periodbar__item.is-active .periodbar__dot { opacity: 1; }
+.periodbar__years { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+
+/* 面板里的分期说明 */
+.panel__period {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.panel__period span {
+  padding: 1px 6px;
+  border: 1px solid var(--red);
+  border-radius: 2px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--red);
+}
+.panel__period em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.period-note {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-left: 2px solid var(--red);
+  background: rgba(140, 47, 31, 0.04);
+}
+.period-note__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--red);
+}
+.period-note__head em {
+  font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+  text-align: right;
+}
+.period-note p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+
+/* ============ 古今地名 ============ */
+.then-now {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 12px 0 0;
+}
+.then-now__label {
+  flex: 0 0 auto;
+  padding-top: 3px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.then-now__list { display: flex; flex-wrap: wrap; gap: 6px; }
+.then-now__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #fffcf4;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.then-now__item b { font-weight: 500; color: var(--ink); }
+.then-now__item i { font-style: normal; color: var(--muted); }
+
+/* 战事高亮 */
+.war.is-focus {
+  background: rgba(140, 47, 31, 0.08);
+  box-shadow: inset 2px 0 0 var(--red);
+}
+
+/* 战场标记可点 */
+.place--battle { cursor: pointer; }
+.place--battle:focus { outline: none; }
+.place--battle:hover text,
+.place--battle:focus text { fill: var(--red); }
+.place.is-focus circle { fill: var(--red); }
+
+/* ============ 战争推演 ============ */
+.map-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.territory-ghost { pointer-events: none; }
+.cam-arrow {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.cam-arrow.is-current { animation: camDraw 0.95s ease-out both; }
+@keyframes camDraw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.cam-hit {
+  stroke: #fffaf0;
+  stroke-width: 1.6;
+  opacity: 0.95;
+}
+.cam-caption {
+  fill: var(--red);
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.is-campaign .places,
+.is-campaign .neighbors { opacity: 0.5; }
+
+.campaign-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: #fffcf4;
+  box-shadow: var(--shadow);
+}
+.campaign-bar__top { display: flex; align-items: baseline; gap: 10px; }
+.campaign-bar__tag {
+  padding: 1px 6px;
+  border: 1px solid var(--red);
+  border-radius: 2px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--red);
+}
+.campaign-bar__name { font-family: var(--font-serif); font-size: 15px; color: var(--ink); }
+.campaign-bar__years { font-style: normal; font-size: 11.5px; color: var(--muted); }
+.campaign-bar__close {
+  margin-left: auto;
+  border: none;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+.campaign-bar__step { display: flex; align-items: baseline; gap: 10px; }
+.campaign-bar__at { font-size: 11px; letter-spacing: 0.06em; color: var(--red); }
+.campaign-bar__label { font-size: 13px; font-weight: 500; color: var(--ink); }
+.campaign-bar__note { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--ink-2); }
+.campaign-bar__controls { display: flex; align-items: center; gap: 8px; }
+.cam-btn {
+  width: 28px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cam-btn:disabled { opacity: 0.35; cursor: default; }
+.cam-btn--play { width: 38px; background: var(--red); border-color: var(--red); color: #fff; }
+.cam-dots { display: flex; gap: 4px; margin-left: 4px; }
+.cam-dot {
+  width: 16px;
+  height: 4px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: var(--line-strong);
+  cursor: pointer;
+}
+.cam-dot.is-done { background: rgba(140, 47, 31, 0.38); }
+.cam-dot.is-on { background: var(--red); }
+.cam-count { margin-left: auto; font-size: 11px; color: var(--muted); }
+
+@media (max-width: 767px) {
+  .campaign-bar__note { display: none; }
+  .period-note__head { flex-direction: column; align-items: flex-start; }
+}
+
+/* 单列时 .stage__left 变为 display:contents，.map-block 才是 flex 项；
+   同时 .map-block 自身也是 flex 容器，别让 .map-frame{order:1} 把推演条顶到地图上面 */
+@media (max-width: 1023px) {
+  .map-block { order: 1; }
+  .map-block > .map-frame { order: 0; }
+}
+.campaign-bar__tag { white-space: nowrap; }
+.campaign-bar__top { flex-wrap: wrap; }

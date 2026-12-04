@@ -1,4 +1,12 @@
 // 界面文案（中 / 英）。内容数据见 src/i18n/en/*.js
+// 内部面积单位是「万 km²」；英文按百万/千平方公里换算展示
+const areaEn = (n, long) => {
+  const m = n / 100;
+  return m >= 1
+    ? `${Number(m.toFixed(2))}${long ? ' million' : 'M'} km²`
+    : `${n * 10}${long ? ' thousand' : 'k'} km²`;
+};
+
 export const UI = {
   zh: {
     langButton: 'EN',
@@ -68,9 +76,9 @@ export const UI = {
     statPop: '人口',
     statSpan: '历时',
     statSpanValue: (n) => `约 ${n} 年`,
-    areaUnit: '万 km²',
-    areaUnitLong: '万平方公里',
-    areaUnitSchematic: '万平方公里（示意）',
+    area: (n) => `${n} 万 km²`,
+    areaLong: (n) => `${n} 万平方公里`,
+    areaSchematic: (n) => `${n} 万平方公里（示意）`,
     covered: '今日对应省区',
     coveredEmpty: '该时期政权未覆盖当代省域中心',
     coveredRegions: '当时建置',
@@ -90,6 +98,23 @@ export const UI = {
       businessRealm: { title: '商业与制度', en: 'Economy' },
       wars: { title: '战争与变局', en: 'Wars' },
       deep: { title: '深度解读', en: 'Deep Dive' },
+    },
+
+    // 分期 / 叠影 / 古今地名 / 战争推演
+    periods: '分期',
+    periodBrief: '本期疆域',
+    prevPeriodGhost: '上一期疆域',
+    modernPlaces: '古今地名',
+    areaDelta: (n) => `较上一期 ${n > 0 ? '+' : ''}${n} 万 km²`,
+    campaign: {
+      open: '战争推演',
+      openHint: '按时间顺序演示行军路线与战场',
+      title: '战争推演',
+      play: '播放',
+      pause: '暂停',
+      prev: '上一步',
+      next: '下一步',
+      exit: '收起推演',
     },
 
     // 面积对照
@@ -183,9 +208,9 @@ export const UI = {
     statPop: 'Population',
     statSpan: 'Duration',
     statSpanValue: (n) => `c. ${n} years`,
-    areaUnit: 'thousand km²',
-    areaUnitLong: 'thousand km²',
-    areaUnitSchematic: 'thousand km² (schematic)',
+    area: (n) => areaEn(n, false),
+    areaLong: (n) => areaEn(n, true),
+    areaSchematic: (n) => `${areaEn(n, true)} (schematic)`,
     covered: 'Modern provinces covered',
     coveredEmpty: 'No modern provincial capital falls inside this territory',
     coveredRegions: 'Historical divisions',
@@ -206,6 +231,22 @@ export const UI = {
       businessRealm: { title: 'Economy and institutions', en: 'ECONOMY' },
       wars: { title: 'Wars and upheavals', en: 'WARS' },
       deep: { title: 'Deep dive', en: 'DEEP DIVE' },
+    },
+
+    periods: 'Periods',
+    periodBrief: 'This period',
+    prevPeriodGhost: 'Previous extent',
+    modernPlaces: 'Then and now',
+    areaDelta: (n) => `${n > 0 ? '+' : ''}${areaEn(n, false)} vs previous`,
+    campaign: {
+      open: 'Campaign',
+      openHint: 'Play the marching routes step by step',
+      title: 'Campaign playback',
+      play: 'Play',
+      pause: 'Pause',
+      prev: 'Previous step',
+      next: 'Next step',
+      exit: 'Close playback',
     },
 
     compareTitle: 'Territory compared',

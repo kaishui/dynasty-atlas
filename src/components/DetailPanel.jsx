@@ -1,11 +1,23 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { PROVINCES } from '../data/provinces.js';
+import { MODERN_PLACE, MODERN_PLACE_EN, OLD_PLACE_EN } from '../data/placeModern.js';
 import { useI18n } from '../i18n/LangContext.jsx';
 import { PROVINCE_EN } from '../i18n/en/provinces.js';
 import { REGION_EN } from '../i18n/en/regions.js';
 import Section from './Section.jsx';
 
 const SHORT = Object.fromEntries(PROVINCES.map((p) => [p.name, p.short]));
+
+// 地图上的战场标记 → 战事条目（按朝代区分同名地点）
+const BATTLE_WAR = {
+  'pre-qin': { 长平: '长平之战', 郢: '秦灭六国' },
+  qin: { 番禺: '南征百越' },
+  sanguo: { 官渡: '官渡之战', 赤壁: '赤壁之战', 街亭: '诸葛亮北伐' },
+  tang: { 渔阳: '安史之乱', 怛罗斯: '怛罗斯之战' },
+  song: { 澶州: '澶渊之盟', 崖山: '崖山海战' },
+  ming: { 土木堡: '土木堡之变', 萨尔浒: '萨尔浒之战' },
+  qing: { 山海关: '清军入关', 虎门: '鸦片战争', 雅克萨: '雅克萨之战' },
+};
 
 function Stat({ label, value, sub }) {
   return (
@@ -17,12 +29,42 @@ function Stat({ label, value, sub }) {
   );
 }
 
-export default function DetailPanel({ dynasty, covered = [], regions = [], expandAll, openMap, onToggleSection, onExpandAll, panelRef }) {
+export default function DetailPanel({
+  dynasty,
+  covered = [],
+  regions = [],
+  expandAll,
+  openMap,
+  onToggleSection,
+  onExpandAll,
+  panelRef,
+  period,
+  areaDelta,
+  battleFocus,
+}) {
   const { lang, t } = useI18n();
   const en = lang === 'en';
   const isOpen = (key) => expandAll || !!openMap[key];
+
+  // 点地图上的战场后，把对应战事滚入视野
+  const warTarget = battleFocus
+    ? BATTLE_WAR[dynasty.id]?.[battleFocus] || dynasty.wars.find((w) => w.name.includes(battleFocus))?.name
+    : null;
+  useEffect(() => {
+    if (!battleFocus || !warTarget || !panelRef?.current) return;
+    const el = panelRef.current.querySelector(`[data-war="${warTarget}"]`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [battleFocus, warTarget, panelRef]);
+
   const poetsShown = isOpen('poets') ? dynasty.poets : dynasty.poets.slice(0, 3);
   const hasQuote = dynasty.quote && dynasty.quote.text && dynasty.quote.text !== '——';
+  const modernPlaces = (dynasty.places || [])
+    .map((p) => [
+      en ? OLD_PLACE_EN[p.name] || p.name : p.name,
+      en ? MODERN_PLACE_EN[p.name] : MODERN_PLACE[p.name],
+    ])
+    .filter(([, now]) => !!now)
+    .slice(0, 8);
 
   return (
     <aside className="panel" ref={panelRef}>
@@ -35,6 +77,13 @@ export default function DetailPanel({ dynasty, covered = [], regions = [], expan
               <span className="panel__pinyin">{dynasty.pinyin}</span>
             </div>
           </div>
+          {period && (
+            <p className="panel__period">
+              <span>{t.periods}</span>
+              {en ? period.nameEn : period.name}
+              <em>{en ? period.yearsEn : period.years}</em>
+            </p>
+          )}
           <p className="panel__years">{dynasty.years}</p>
           <p className="panel__tagline">{dynasty.tagline}</p>
         </header>
@@ -48,10 +97,24 @@ export default function DetailPanel({ dynasty, covered = [], regions = [], expan
 
         <div className="stats">
           <Stat label={t.statCapital} value={dynasty.capital} />
-          <Stat label={t.statArea} value={`${dynasty.area} ${t.areaUnit}`} />
+          <Stat
+            label={t.statArea}
+            value={t.area(dynasty.area)}
+            sub={areaDelta ? t.areaDelta(areaDelta) : undefined}
+          />
           <Stat label={t.statPop} value={dynasty.pop} />
           <Stat label={t.statSpan} value={t.statSpanValue(dynasty.span)} />
         </div>
+
+        {period && (
+          <div className="period-note">
+            <div className="period-note__head">
+              <span>{t.periodBrief}</span>
+              <em>{en ? period.taglineEn : period.tagline}</em>
+            </div>
+            <p>{en ? period.noteEn : period.note}</p>
+          </div>
+        )}
 
         <div className="covered">
           <div className="covered__head">
@@ -75,6 +138,21 @@ export default function DetailPanel({ dynasty, covered = [], regions = [], expan
           )}
           <p className="covered__note">{t.coveredNote}</p>
         </div>
+
+        {modernPlaces.length > 0 && (
+          <div className="then-now">
+            <span className="then-now__label">{t.modernPlaces}</span>
+            <div className="then-now__list">
+              {modernPlaces.map(([oldName, now]) => (
+                <span className="then-now__item" key={oldName}>
+                  <b>{oldName}</b>
+                  <i>→</i>
+                  {now}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="panel__actions">
           <button type="button" className="ghost-btn" onClick={onExpandAll}>
@@ -166,7 +244,11 @@ export default function DetailPanel({ dynasty, covered = [], regions = [], expan
           >
             <ol className="war-list">
               {dynasty.wars.map((w, i) => (
-                <li className="war" key={`${w.year}-${w.name}`}>
+                <li
+                  className={`war ${warTarget === w.name ? 'is-focus' : ''}`}
+                  key={`${w.year}-${w.name}`}
+                  data-war={w.name}
+                >
                   <span className="war__year">{w.year}</span>
                   <div className="war__main">
                     <span className="war__name">{w.name}</span>
