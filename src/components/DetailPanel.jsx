@@ -1,4 +1,7 @@
 import React from 'react';
+import { PROVINCES } from '../data/provinces.js';
+
+const SHORT = Object.fromEntries(PROVINCES.map((p) => [p.name, p.short]));
 
 function Section({ id, title, en, count, open, onToggle, children }) {
   return (
@@ -31,8 +34,9 @@ function Stat({ label, value, sub }) {
   );
 }
 
-export default function DetailPanel({ dynasty, expandAll, openMap, onToggleSection, onExpandAll, panelRef }) {
+export default function DetailPanel({ dynasty, covered = [], expandAll, openMap, onToggleSection, onExpandAll, panelRef }) {
   const isOpen = (key) => expandAll || !!openMap[key];
+  const poetsShown = isOpen('poets') ? dynasty.poets : dynasty.poets.slice(0, 3);
 
   return (
     <aside className="panel" ref={panelRef}>
@@ -59,6 +63,23 @@ export default function DetailPanel({ dynasty, expandAll, openMap, onToggleSecti
           <Stat label="疆域（示意）" value={`${dynasty.area} 万 km²`} />
           <Stat label="人口" value={dynasty.pop} />
           <Stat label="历时" value={`约 ${dynasty.span} 年`} />
+        </div>
+
+        <div className="covered">
+          <div className="covered__head">
+            <span>今日对应省区</span>
+            <em>{covered.length} 个</em>
+          </div>
+          <div className="covered__chips">
+            {covered.length ? (
+              covered.map((n) => (
+                <span key={n} className="chip">{SHORT[n] || n}</span>
+              ))
+            ) : (
+              <span className="covered__empty">该时期政权未覆盖当代省域中心</span>
+            )}
+          </div>
+          <p className="covered__note">按省级行政中心是否落在该时期疆域内判断，仅作参照。</p>
         </div>
 
         <div className="panel__actions">
@@ -100,7 +121,7 @@ export default function DetailPanel({ dynasty, expandAll, openMap, onToggleSecti
           onToggle={() => onToggleSection('poets')}
         >
           <div className="poet-grid">
-            {dynasty.poets.map((p) => (
+            {poetsShown.map((p) => (
               <article className="poet" key={p.name}>
                 <div className="poet__top">
                   <span className="poet__name">{p.name}</span>
@@ -111,6 +132,9 @@ export default function DetailPanel({ dynasty, expandAll, openMap, onToggleSecti
               </article>
             ))}
           </div>
+          {!isOpen('poets') && dynasty.poets.length > 3 && (
+            <p className="sec__hint">另有 {dynasty.poets.length - 3} 位诗人，展开查看全部</p>
+          )}
         </Section>
 
         <Section

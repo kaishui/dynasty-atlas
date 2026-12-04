@@ -1,5 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dynasties } from './data/dynasties.js';
+import { PROVINCES } from './data/provinces.js';
+import { inDynasty } from './data/geoUtils.js';
 import Timeline from './components/Timeline.jsx';
 import HistoricalMap from './components/HistoricalMap.jsx';
 import DetailPanel from './components/DetailPanel.jsx';
@@ -27,12 +29,15 @@ export default function App() {
 
   const index = dynasties.findIndex((d) => d.id === activeId);
   const dynasty = dynasties[index];
+  const covered = useMemo(
+    () => PROVINCES.filter((p) => inDynasty(p.center, dynasty)).map((p) => p.name),
+    [dynasty]
+  );
 
   const select = useCallback(
     (id) => {
       setActiveId(id);
       setOpenMap({});
-      if (panelRef.current) panelRef.current.scrollTop = 0;
     },
     []
   );
@@ -91,9 +96,13 @@ export default function App() {
       <Timeline dynasties={dynasties} activeId={activeId} onSelect={select} />
 
       <main className="stage">
-        <HistoricalMap dynasty={dynasty} total={dynasties.length} index={index} />
+        <div className="stage__left">
+          <HistoricalMap dynasty={dynasty} total={dynasties.length} index={index} covered={covered} />
+          <CompareStrip dynasties={dynasties} activeId={activeId} onSelect={select} />
+        </div>
         <DetailPanel
           dynasty={dynasty}
+          covered={covered}
           expandAll={expandAll}
           openMap={openMap}
           onToggleSection={toggleSection}
@@ -102,12 +111,11 @@ export default function App() {
         />
       </main>
 
-      <CompareStrip dynasties={dynasties} activeId={activeId} onSelect={select} />
-
       <footer className="foot">
         <p>
-          本页所有地图均为<strong>教学示意</strong>：疆域按历史地理大致范围手绘，用于呈现各时期的控制区域与相对位置关系，
-          不构成精确边界主张，不作为任何地图测绘或领土依据。中国国界与领土范围以国家发布的<strong>标准地图</strong>为准。
+          本页所有地图均为<strong>教学示意</strong>：当代省界取自公开的行政区划边界数据，历史疆域按大致范围手绘，
+          用于呈现各时期的控制区域、相对位置与今日省区的对应关系，<strong>不构成精确边界主张，不作为任何测绘或领土依据</strong>。
+          中国国界与领土范围以国家发布的<strong>标准地图</strong>为准；南海诸岛见右下角插图。
         </p>
         <p className="foot__meta">
           数据整理：时代特征 · 代表诗人 · 商业模式 · 重大战事｜技术：React + SVG 手绘投影｜

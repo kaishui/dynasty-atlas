@@ -53,7 +53,14 @@ const tangMain = [
 ];
 
 const tangEast = [
-  [124.6, 40.2], [126.2, 40.6], [127.6, 39.6], [127.0, 38.4], [125.4, 38.4], [124.2, 39.2],
+  [123.2, 41.0], [124.6, 41.2], [126.2, 40.6], [127.2, 39.6], [126.2, 38.6],
+  [124.8, 38.6], [123.4, 39.4],
+];
+
+// 海南岛（多数统一王朝皆辖有）
+const HAINAN = [
+  [108.9, 19.6], [109.5, 19.9], [110.6, 20.0], [111.0, 19.6], [110.4, 18.6],
+  [109.5, 18.4], [108.9, 19.0], [108.9, 19.6],
 ];
 
 const song = [
@@ -77,11 +84,14 @@ const yuanMain = [
 ];
 
 const ming = [
-  [100.2, 40.6], [103.2, 41.6], [106.2, 42.0], [110.2, 42.3], [114.2, 42.3],
-  [118.0, 42.0], [121.0, 41.4], [123.0, 40.8], [124.8, 40.0],
+  [98.3, 39.8], [100.0, 39.2], [102.5, 38.3], [104.2, 37.7], [105.8, 38.3],
+  [107.0, 39.2], [108.6, 39.5], [109.8, 38.4], [111.0, 39.4], [112.4, 40.1],
+  [113.8, 40.5], [115.0, 40.9], [116.6, 40.5], [118.0, 40.2], [119.3, 40.1],
+  [120.6, 40.6], [121.8, 41.3], [123.0, 42.0], [124.3, 42.2], [124.9, 41.0],
+  [124.4, 39.9],
   ...NO_JIAOZHI,
   [105.6, 21.4], [104.0, 23.6], [103.0, 25.6], [102.0, 27.6], [103.2, 30.6],
-  [103.2, 33.0], [102.2, 35.0], [101.2, 37.0], [100.2, 39.0], [100.2, 40.6],
+  [103.2, 33.0], [102.2, 35.0], [101.2, 37.0], [100.0, 38.6], [98.3, 39.8],
 ];
 
 const qing = [
@@ -334,7 +344,7 @@ export const dynasties = [
     pop: '约 800 万（在册户口）',
     tagline: '三足鼎立与门阀登场',
     quote: { text: '老骥伏枥，志在千里；烈士暮年，壮心不已。', from: '曹操《龟虽寿》' },
-    territory: [sanguo],
+    territory: [sanguo, HAINAN],
     places: [
       { name: '洛阳', type: 'capital' },
       { name: '成都', lon: 104.07, lat: 30.66, type: 'capital' },
@@ -403,7 +413,7 @@ export const dynasties = [
     pop: '约 4600 万（609 年）',
     tagline: '再造统一与制度输出',
     quote: { text: '人归落雁后，思发在花前。', from: '薛道衡《人日思归》' },
-    territory: [sui],
+    territory: [sui, HAINAN],
     places: [
       { name: '大兴', type: 'capital' },
       { name: '洛阳', lon: 112.45, lat: 34.62, type: 'capital' },
@@ -470,7 +480,7 @@ export const dynasties = [
     pop: '约 8000 万（天宝年间估算）',
     tagline: '开放帝国与诗歌的黄金时代',
     quote: { text: '九天阊阖开宫殿，万国衣冠拜冕旒。', from: '王维《和贾舍人早朝大明宫之作》' },
-    territory: [tangMain, tangEast],
+    territory: [tangMain, tangEast, HAINAN],
     places: [
       { name: '长安', type: 'capital' },
       { name: '洛阳', lon: 112.45, lat: 34.62, type: 'capital' },
@@ -547,7 +557,7 @@ export const dynasties = [
     pop: '约 1 亿（12 世纪初）',
     tagline: '商业革命与士大夫政治',
     quote: { text: '东风夜放花千树，更吹落、星如雨。', from: '辛弃疾《青玉案·元夕》' },
-    territory: [song],
+    territory: [song, HAINAN],
     places: [
       { name: '开封', type: 'capital', dx: 11, dy: -6 },
       { name: '临安', lon: 120.15, lat: 30.27, type: 'capital', dx: 11, dy: -6 },
@@ -620,7 +630,7 @@ export const dynasties = [
     pop: '约 9000 万',
     tagline: '横跨欧亚的驿站帝国',
     quote: { text: '枯藤老树昏鸦，小桥流水人家，古道西风瘦马。', from: '马致远《天净沙·秋思》' },
-    territory: [yuanMain],
+    territory: [yuanMain, HAINAN],
     places: [
       { name: '大都', type: 'capital' },
       { name: '上都', lon: 116.2, lat: 42.4, type: 'capital', dx: 11, dy: 14 },
@@ -691,7 +701,7 @@ export const dynasties = [
     pop: '约 1.5 亿（晚明估算）',
     tagline: '白银、商帮与长城',
     quote: { text: '滚滚长江东逝水，浪花淘尽英雄。', from: '杨慎《临江仙》' },
-    territory: [ming],
+    territory: [ming, HAINAN],
     places: [
       { name: '北京', type: 'capital' },
       { name: '南京', lon: 118.78, lat: 32.06, type: 'capital', dx: 11, dy: -6 },
@@ -767,7 +777,7 @@ export const dynasties = [
     pop: '约 4 亿（1850 年前后）',
     tagline: '多民族统一国家的定型与转型阵痛',
     quote: { text: '我劝天公重抖擞，不拘一格降人才。', from: '龚自珍《己亥杂诗》' },
-    territory: [qing, taiwan],
+    territory: [qing, taiwan, HAINAN],
     places: [
       { name: '北京', type: 'capital' },
       { name: '广州', lon: 113.26, lat: 23.13, type: 'city', dx: 9, dy: 13 },

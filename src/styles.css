@@ -174,11 +174,16 @@ body {
   gap: 20px;
   align-items: start;
 }
+.stage__left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
 
 /* ============ 地图 ============ */
 .map-frame {
-  position: sticky;
-  top: 16px;
+  position: relative;
   background: var(--paper-hi);
   border: 1px solid var(--line-strong);
   border-radius: 4px;
@@ -386,6 +391,7 @@ body {
 }
 .sec__count { font-size: 10.5px; color: var(--muted); letter-spacing: 0.1em; white-space: nowrap; }
 .sec__body { margin-top: 10px; }
+.sec__hint { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
 
 .more-btn {
   display: inline-flex;
@@ -491,15 +497,16 @@ body {
 .war-list::before {
   content: '';
   position: absolute;
-  left: 52px; top: 6px; bottom: 6px;
+  left: 64px; top: 6px; bottom: 6px;
   width: 1px;
   background: var(--line);
 }
 .war { display: flex; gap: 12px; padding: 5px 0; position: relative; }
 .war__year {
-  flex: 0 0 44px;
+  flex: 0 0 56px;
   font-family: var(--font-serif);
-  font-size: 11.5px;
+  font-size: 11px;
+  white-space: nowrap;
   color: var(--red);
   text-align: right;
   padding-top: 1px;
@@ -529,8 +536,7 @@ body {
 
 /* ============ 对比条 ============ */
 .compare {
-  margin-top: 26px;
-  padding: 20px 22px 14px;
+  padding: 18px 22px 12px;
   background: rgba(253, 249, 240, 0.7);
   border: 1px solid var(--line-strong);
   border-radius: 4px;
@@ -602,9 +608,11 @@ body {
 
 /* ============ 响应式 ============ */
 @media (max-width: 1180px) {
-  .stage { grid-template-columns: 1fr; }
-  .map-frame { position: relative; top: 0; }
-  .panel { max-height: none; }
+  .stage { display: flex; flex-direction: column; }
+  .stage__left { display: contents; }
+  .map-frame { order: 1; }
+  .panel { order: 2; max-height: none; overflow: visible; }
+  .compare { order: 3; }
   .masthead__right { gap: 16px; }
 }
 @media (max-width: 900px) {
@@ -613,6 +621,7 @@ body {
 }
 @media (max-width: 720px) {
   .app { padding: 16px 12px 30px; }
+  .prov-labels { display: none; }
   .masthead { flex-direction: column; align-items: flex-start; }
   .masthead__right { width: 100%; justify-content: space-between; }
   .masthead__stat { text-align: left; }
@@ -626,4 +635,134 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+}
+
+/* ============ 当代省界图层 ============ */
+.prov {
+  fill: rgba(244, 236, 219, 0.92);
+  stroke: rgba(120, 100, 70, 0.5);
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+  transition: fill 0.18s;
+  cursor: crosshair;
+}
+.prov.is-covered { fill: rgba(255, 250, 236, 0.78); }
+.prov.is-hover { fill: rgba(157, 41, 51, 0.22); stroke: var(--red); stroke-width: 1.4; }
+
+.prov-labels text {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  fill: rgba(72, 58, 38, 0.62);
+  letter-spacing: 0.06em;
+  paint-order: stroke;
+  stroke: rgba(253, 249, 240, 0.85);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.prov-labels text.is-covered { fill: rgba(52, 40, 24, 0.85); font-weight: 600; }
+
+.prov-tip rect {
+  fill: rgba(36, 31, 25, 0.92);
+  stroke: none;
+}
+.prov-tip text {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  fill: #fdf7e8;
+  letter-spacing: 0.04em;
+}
+
+.south-sea__frame {
+  fill: rgba(203, 218, 216, 0.92);
+  stroke: rgba(74, 58, 36, 0.35);
+  stroke-width: 0.8;
+}
+.south-sea__dash {
+  fill: none;
+  stroke: rgba(157, 41, 51, 0.75);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+  stroke-linecap: round;
+}
+.south-sea__island { fill: rgba(74, 58, 36, 0.7); }
+.south-sea__label {
+  font-family: var(--font-sans);
+  font-size: 8.5px;
+  fill: rgba(50, 40, 26, 0.8);
+  letter-spacing: 0.1em;
+}
+
+.map-switch {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.map-switch:hover { color: var(--ink); border-color: var(--ink); }
+.map-switch__dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid currentColor;
+}
+.map-switch.is-on { color: var(--red); border-color: rgba(157, 41, 51, 0.45); }
+.map-switch.is-on .map-switch__dot { background: var(--red); border-color: var(--red); }
+
+/* 面板中的「今日对应省区」 */
+.covered {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line-strong);
+  background: rgba(255, 252, 243, 0.6);
+}
+.covered__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-2);
+}
+.covered__head em { font-style: normal; font-size: 10.5px; color: var(--red); letter-spacing: 0.06em; }
+.covered__chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.chip {
+  padding: 1px 7px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+  background: rgba(157, 41, 51, 0.07);
+  border: 1px solid rgba(157, 41, 51, 0.18);
+  border-radius: 2px;
+  letter-spacing: 0.04em;
+}
+.covered__note { margin: 7px 0 0; font-size: 10.5px; color: var(--muted); }
+.covered__empty { font-size: 11.5px; color: var(--muted); }
+
+/* 让鼠标事件穿透上层装饰，只有省界与地点可交互 */
+.territory-group,
+.graticule,
+.rivers,
+.coastline,
+.island,
+.prov-labels,
+.neighbors,
+.compass,
+.cartouche,
+.legend,
+.south-sea,
+.watermark,
+.tropic {
+  pointer-events: none;
 }

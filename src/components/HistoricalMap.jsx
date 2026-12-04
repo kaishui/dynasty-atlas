@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   W, H, project, toPath, toPolyline,
   coastline, islands, rivers, graticule,
 } from '../data/geo.js';
+import { PROVINCES, SOUTH_SEA } from '../data/provinces.js';
 
 // 东亚大陆底图（示意）
 const LAND = [
@@ -64,9 +65,15 @@ function Place({ place, color }) {
   );
 }
 
-export default function HistoricalMap({ dynasty, total, index }) {
+// 省会级小行政区只在悬停时显示名称，避免文字堆叠
+const TINY = new Set(['北京市', '天津市', '上海市', '香港特别行政区', '澳门特别行政区']);
+
+export default function HistoricalMap({ dynasty, total, index, covered }) {
   const [capX, capY] = project(dynasty.capitalCoord);
   const territoryPath = dynasty.territory.map(toPath).join(' ');
+  const [showProv, setShowProv] = useState(true);
+  const [hover, setHover] = useState(null);
+  const coveredSet = new Set(covered);
 
   return (
     <div className="map-frame">
@@ -86,8 +93,8 @@ export default function HistoricalMap({ dynasty, total, index }) {
             <stop offset="100%" stopColor="#e9dfc9" />
           </linearGradient>
           <linearGradient id="terrGrad" x1="0" y1="0" x2="0.5" y2="1">
-            <stop offset="0%" stopColor={dynasty.color} stopOpacity="0.72" />
-            <stop offset="100%" stopColor={dynasty.color} stopOpacity="0.56" />
+            <stop offset="0%" stopColor={dynasty.color} stopOpacity="0.5" />
+            <stop offset="100%" stopColor={dynasty.color} stopOpacity="0.36" />
           </linearGradient>
           <pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
             <line x1="0" y1="0" x2="0" y2="6" stroke={dynasty.color} strokeWidth="1" opacity="0.18" />
@@ -125,7 +132,7 @@ export default function HistoricalMap({ dynasty, total, index }) {
         {/* 北回归线 */}
         <g className="tropic">
           <line x1="0" y1={project([100, graticule.tropic])[1]} x2={W} y2={project([100, graticule.tropic])[1]} />
-          <text x={W - 10} y={project([100, graticule.tropic])[1] - 6} textAnchor="end">
+          <text x="8" y={project([100, graticule.tropic])[1] + 12} textAnchor="start">
             北回归线 23.5°N
           </text>
         </g>
@@ -133,18 +140,49 @@ export default function HistoricalMap({ dynasty, total, index }) {
         {/* 陆地底色 */}
         <path d={toPath(LAND)} fill="url(#landGrad)" stroke="#c0ad88" strokeWidth="0.9" />
 
+        {/* 当代省界 */}
+        {showProv && (
+          <g className="provinces">
+            {PROVINCES.map((p) => (
+              <path
+                key={p.name}
+                d={p.d}
+                fillRule="evenodd"
+                className={`prov ${coveredSet.has(p.name) ? 'is-covered' : ''} ${hover && hover.name === p.name ? 'is-hover' : ''}`}
+                onMouseEnter={() => setHover({ name: p.name, short: p.short, center: p.center })}
+                onMouseLeave={() => setHover(null)}
+              />
+            ))}
+          </g>
+        )}
+
         {/* 疆域：合并为单一路径，重叠区不会加深 */}
         <g key={dynasty.id} className="territory-group">
           <path
             d={territoryPath}
             fill="url(#terrGrad)"
             stroke={darken(dynasty.color, 0.3)}
-            strokeWidth="2"
+            strokeWidth="2.2"
             strokeLinejoin="round"
             className="territory"
           />
           <path d={territoryPath} fill="url(#hatch)" stroke="none" />
         </g>
+
+        {/* 当代省名 */}
+        {showProv && (
+          <g className="prov-labels">
+            {PROVINCES.map((p) => {
+              if (TINY.has(p.name)) return null;
+              const [x, y] = project(p.center);
+              return (
+                <text key={p.name} x={x} y={y} textAnchor="middle" className={coveredSet.has(p.name) ? 'is-covered' : ''}>
+                  {p.short}
+                </text>
+              );
+            })}
+          </g>
+        )}
 
         {/* 水系（压在疆域之上，便于读出地形） */}
         <g className="rivers">
@@ -216,7 +254,34 @@ export default function HistoricalMap({ dynasty, total, index }) {
           <text x="38" y="63">重要战场</text>
         </g>
 
-        <text x={W - 14} y={H - 12} textAnchor="end" className="watermark">
+
+        {/* 南海诸岛插图 */}
+        <g className="south-sea" transform={`translate(${W - 156}, ${H - 206})`}>
+          <rect className="south-sea__frame" x="0" y="0" width={SOUTH_SEA.width} height={SOUTH_SEA.height} rx="2" />
+          <path d={SOUTH_SEA.path} className="south-sea__dash" />
+          {SOUTH_SEA.islands.map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="1.6" className="south-sea__island" />
+          ))}
+          <text x={SOUTH_SEA.width / 2} y={SOUTH_SEA.height - 8} textAnchor="middle" className="south-sea__label">
+            南海诸岛
+          </text>
+        </g>
+        {/* 悬停提示 */}
+        {hover && (() => {
+          const [hx, hy] = project(hover.center);
+          const label = hover.name;
+          const w = label.length * 11 + 16;
+          const bx = Math.min(Math.max(hx - w / 2, 6), W - w - 6);
+          return (
+            <g className="prov-tip" pointerEvents="none">
+              <rect x={bx} y={hy - 34} width={w} height="20" rx="2" />
+              <text x={bx + w / 2} y={hy - 20} textAnchor="middle">{label}</text>
+            </g>
+          );
+        })()}
+
+
+        <text x={W - 14} y={H - 24} textAnchor="end" className="watermark">
           历史示意图 · 非精确边界 · 仅供文化教育参考
         </text>
       </svg>
@@ -226,6 +291,15 @@ export default function HistoricalMap({ dynasty, total, index }) {
           {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
         </span>
         <span className="map-caption__text">{dynasty.tagline}</span>
+        <button
+          type="button"
+          className={`map-switch ${showProv ? 'is-on' : ''}`}
+          onClick={() => setShowProv((v) => !v)}
+          aria-pressed={showProv}
+        >
+          <span className="map-switch__dot" />
+          今日省界
+        </button>
       </div>
     </div>
   );
