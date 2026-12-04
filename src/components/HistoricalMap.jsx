@@ -240,8 +240,8 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
         {/* 陆地底色 */}
         <path d={toPath(LAND)} fill="url(#landGrad)" stroke="#c0ad88" strokeWidth="0.9" />
 
-        {/* 当代省界 */}
-        {showProv && (
+        {/* 当代省界（古区划单独开启时也要渲染，作为着色底图） */}
+        {(showProv || showRegion) && (
           <g className="provinces">
             {PROVINCES.map((p) => (
               <path
