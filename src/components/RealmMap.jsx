@@ -79,7 +79,7 @@ export default function RealmMap({ realm, period }) {
     const w = n.name.length * px(11.4);
     const box = (cx, cy) => ({ l: cx - w / 2, r: cx + w / 2, t: cy - px(9), b: cy + px(4) });
     const fit = (cx) =>
-      Math.min(Math.max(cx, vb.x + w / 2 + px(8)), vb.x + vb.w - w / 2 - px(8));
+      Math.min(Math.max(cx, vb.x + w / 2 + px(14)), vb.x + vb.w - w / 2 - px(14));
     const y0 = Math.min(Math.max(rawY, vb.y + px(22)), vb.y + vb.h - px(12));
 
     // 候选位：先原位，再左右平移，再逐级上移（索引小图在右下角，需让开）
