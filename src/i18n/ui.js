@@ -251,7 +251,7 @@ export const UI = {
 
     compareTitle: 'Territory compared',
     compareNote:
-      'Unit: thousand km². Figures are teaching estimates of the largest area controlled in each period; sources differ, so read them as orders of magnitude.',
+      'Units: million km² (k km² for smaller areas). Figures are teaching estimates of the largest area controlled in each period; sources differ, so read them as orders of magnitude.',
 
     worldTitle: 'The World',
     worldNote:
