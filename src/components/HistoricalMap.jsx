@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   W, H, project, toPath, toPolyline,
   coastline, islands, rivers, graticule,
@@ -77,6 +77,20 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
   const [showProv, setShowProv] = useState(true);
   const [showRegion, setShowRegion] = useState(false);
   const [hover, setHover] = useState(null);
+  const frameRef = useRef(null);
+
+  // 窄屏时地图可横向滑动，初始定位到都城附近，而不是停在西端
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const align = () => {
+      if (el.scrollWidth <= el.clientWidth + 4) return;
+      el.scrollLeft = Math.max(0, (capX / W) * el.scrollWidth - el.clientWidth * 0.45);
+    };
+    align();
+    const timer = setTimeout(align, 150);
+    return () => clearTimeout(timer);
+  }, [dynasty.id, capX]);
   const coveredSet = new Set(covered);
   const provRegion = regionInfo?.provRegion || {};
   const regionGroups = regionInfo?.groups || [];
@@ -176,7 +190,7 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
   );
 
   return (
-    <div className="map-frame">
+    <div className="map-frame" ref={frameRef}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="map-svg"
@@ -259,6 +273,9 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
                 }
                 onMouseEnter={() => setHover({ name: p.name, short: p.short, center: p.center })}
                 onMouseLeave={() => setHover(null)}
+                onClick={() =>
+                  setHover((h) => (h && h.name === p.name ? null : { name: p.name, short: p.short, center: p.center }))
+                }
               />
             ))}
           </g>
@@ -409,6 +426,7 @@ export default function HistoricalMap({ dynasty, total, index, covered, regionIn
           {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
         </span>
         <span className="map-caption__text">{dynasty.tagline}</span>
+        <span className="swipe-hint">← 左右滑动查看全图 →</span>
         <div className="map-switches">
           <button
             type="button"
