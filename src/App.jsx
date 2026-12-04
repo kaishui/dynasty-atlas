@@ -15,6 +15,9 @@ import { DYNASTY_PERIODS, periodIndex as periodPosOf } from './data/dynastyPerio
 import { campaignOf } from './data/campaigns.js';
 import { WAR_DIMENSIONS, studiesOf, studyById, allWarStudies } from './data/warStudies.js';
 import { ART_PRINCIPLES } from './data/artOfWar.js';
+import { ECON_ERAS, ECON_ERA_BY_ID } from './data/economicEras.js';
+import { ECON_PRINCIPLES, ECON_PRINCIPLE_BY_ID } from './data/economicPrinciples.js';
+import { SCIENCE_SHIFTS, SHIFT_BY_ID } from './data/scienceShifts.js';
 import { UI } from './i18n/ui.js';
 import { LangProvider } from './i18n/LangContext.jsx';
 import { enDynasty, enPeriod, enRealm, enWorld, dynastyEn, realmEnPeriod, enYears } from './i18n/en/index.js';
@@ -30,6 +33,7 @@ import RealmBar from './components/RealmBar.jsx';
 import RealmMap from './components/RealmMap.jsx';
 import RealmPanel from './components/RealmPanel.jsx';
 import WarfareView from './components/WarfareView.jsx';
+import EconomyView from './components/EconomyView.jsx';
 
 const isDynasty = (id) => dynasties.some((d) => d.id === id);
 
@@ -51,6 +55,24 @@ function parseHash() {
     const [rid, pid] = h.slice(6).split('/');
     const realmId = REALM_BY_ID[rid] ? rid : DEFAULT_REALM;
     return { view: 'realm', id: 'tang', realmId, periodId: getPeriod(realmId, pid).id };
+  }
+  if (h.startsWith('econ/')) {
+    const [eid, tab, fid] = h.slice(5).split('/');
+    const econEraId = ECON_ERA_BY_ID[eid] ? eid : ECON_ERAS[0].id;
+    const econTab = tab === 'principle' || tab === 'science' ? tab : 'era';
+    const econFocusId =
+      econTab === 'principle'
+        ? ECON_PRINCIPLE_BY_ID[fid] ? fid : ECON_PRINCIPLES[0].id
+        : econTab === 'science'
+          ? SHIFT_BY_ID[fid] ? fid : SCIENCE_SHIFTS[0].id
+          : null;
+    return {
+      view: 'econ',
+      id: ECON_ERA_BY_ID[econEraId].dynastyId,
+      econEraId,
+      econTab,
+      econFocusId,
+    };
   }
   if (h.startsWith('war/')) {
     const [did, wid, tail, aid] = h.slice(4).split('/');
@@ -83,6 +105,9 @@ export default function App() {
   const [battleFocus, setBattleFocus] = useState(null);
   const [warId, setWarId] = useState(initial.warId || null);
   const [artId, setArtId] = useState(initial.artId || null);
+  const [econEraId, setEconEraId] = useState(initial.econEraId || ECON_ERAS[0].id);
+  const [econTab, setEconTab] = useState(initial.econTab || 'era');
+  const [econFocusId, setEconFocusId] = useState(initial.econFocusId || null);
   const [lang, setLangState] = useState(readLang);
   const panelRef = useRef(null);
 
@@ -94,7 +119,9 @@ export default function App() {
         ? `#realm/${realmId}/${periodId}`
         : view === 'world'
           ? `#world/${activeId}`
-          : view === 'war'
+          : view === 'econ'
+            ? `#econ/${econEraId}${econTab === 'era' ? '' : `/${econTab}/${econFocusId || ''}`}`
+            : view === 'war'
             ? `#war/${activeId}${warId ? `/${warId}` : ''}${artId ? `/art/${artId}` : ''}`
             : `#${activeId}`;
     window.history.replaceState(
@@ -102,7 +129,7 @@ export default function App() {
       '',
       `${window.location.pathname}${lang === 'en' ? '?lang=en' : ''}${hash}`
     );
-  }, [activeId, view, realmId, periodId, warId, artId, lang]);
+  }, [activeId, view, realmId, periodId, warId, artId, econEraId, econTab, econFocusId, lang]);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
@@ -135,6 +162,11 @@ export default function App() {
       if (next.periodId) setPeriodId(next.periodId);
       if (next.warId !== undefined) setWarId(next.warId);
       setArtId(next.view === 'war' ? next.artId || null : null);
+      if (next.view === 'econ') {
+        setEconEraId(next.econEraId);
+        setEconTab(next.econTab);
+        setEconFocusId(next.econFocusId);
+      }
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -249,6 +281,35 @@ export default function App() {
 
   const selectArt = useCallback((id) => setArtId(id), []);
 
+  const selectEraById = useCallback((id) => {
+    const era = ECON_ERA_BY_ID[id];
+    if (!era) return;
+    setEconEraId(id);
+    setEconTab('era');
+    setEconFocusId(null);
+    setActiveId(era.dynastyId);
+  }, []);
+
+  const selectEra = useCallback((dynastyId) => {
+    const era = ECON_ERAS.find((e) => e.dynastyId === dynastyId) || ECON_ERAS[0];
+    setEconEraId(era.id);
+    setEconTab('era');
+    setEconFocusId(null);
+    setActiveId(era.dynastyId);
+  }, []);
+
+  const selectEconTab = useCallback((tab) => {
+    setEconTab(tab);
+    setEconFocusId(
+      tab === 'era' ? null : tab === 'principle' ? ECON_PRINCIPLES[0].id : SCIENCE_SHIFTS[0].id
+    );
+  }, []);
+
+  const focusEcon = useCallback((tab, id) => {
+    setEconTab(tab);
+    setEconFocusId(id);
+  }, []);
+
   const selectDynastyPeriod = useCallback((id) => {
     setDynastyPeriodId(id);
     setBattleFocus(null);
@@ -271,6 +332,12 @@ export default function App() {
     setView(next);
     setActiveRegion(null);
     setOpenMap({});
+    if (next === 'econ') {
+      const era = ECON_ERAS.find((e) => e.dynastyId === activeId) || ECON_ERAS[0];
+      setEconEraId(era.id);
+      setEconTab('era');
+      setEconFocusId(null);
+    }
     if (next === 'war') {
       setArtId(null);
       const current = studyById(warId);
@@ -294,6 +361,20 @@ export default function App() {
       }
       if (view === 'cn' && periodList && delta < 0 && periodPos > 0) {
         setDynastyPeriodId(periodList[periodPos - 1].id);
+        return;
+      }
+      if (view === 'econ') {
+        if (econTab === 'era') {
+          const pos = ECON_ERAS.findIndex((e) => e.id === econEraId);
+          const next = (pos + delta + ECON_ERAS.length) % ECON_ERAS.length;
+          selectEraById(ECON_ERAS[next].id);
+          return;
+        }
+        const list = econTab === 'principle' ? ECON_PRINCIPLES : SCIENCE_SHIFTS;
+        const current = econFocusId || list[0].id;
+        const pos = list.findIndex((item) => item.id === current);
+        const next = (pos + delta + list.length) % list.length;
+        focusEcon(econTab, list[next].id);
         return;
       }
       if (view === 'war' && artId) {
@@ -322,7 +403,7 @@ export default function App() {
       const next = (index + delta + dynasties.length) % dynasties.length;
       select(dynasties[next].id);
     },
-    [view, periodIndex, realm, index, select, selectPeriod, periodList, periodPos, activeId, warId, artId]
+    [view, periodIndex, realm, index, select, selectPeriod, periodList, periodPos, activeId, warId, artId, econTab, econEraId, econFocusId, selectEraById, focusEcon]
   );
 
   useEffect(() => {
@@ -381,7 +462,22 @@ export default function App() {
             </div>
           </div>
           <div className="masthead__right">
-            {view === 'war' ? (
+            {view === 'econ' ? (
+              <>
+                <div className="masthead__stat">
+                  <span>{ECON_ERAS.length}</span>
+                  <em>{t.stats.econEras}</em>
+                </div>
+                <div className="masthead__stat">
+                  <span>{ECON_PRINCIPLES.length}</span>
+                  <em>{t.stats.econPrinciples}</em>
+                </div>
+                <div className="masthead__stat">
+                  <span>{SCIENCE_SHIFTS.length}</span>
+                  <em>{t.stats.econShifts}</em>
+                </div>
+              </>
+            ) : view === 'war' ? (
               <>
                 <div className="masthead__stat">
                   <span>{allWarStudies.length}</span>
@@ -445,7 +541,7 @@ export default function App() {
 
         <div className="modebar">
           <div className="modebar__tabs" role="tablist" aria-label={t.viewMode}>
-            {['cn', 'world', 'realm', 'war'].map((key) => (
+            {['cn', 'world', 'realm', 'war', 'econ'].map((key) => (
               <button
                 key={key}
                 type="button"
@@ -467,7 +563,7 @@ export default function App() {
         <Timeline
           items={timelineItems}
           activeId={view === 'realm' ? realmPeriod.id : activeId}
-          onSelect={view === 'realm' ? selectPeriod : select}
+          onSelect={view === 'realm' ? selectPeriod : view === 'econ' ? selectEra : select}
           label={t.timeline}
         />
 
@@ -603,6 +699,18 @@ export default function App() {
             artId={artId}
             onSelectWar={selectWar}
             onSelectArt={selectArt}
+            onJumpChina={jumpChina}
+          />
+        )}
+
+        {view === 'econ' && (
+          <EconomyView
+            eraId={econEraId}
+            tab={econTab}
+            focusId={econFocusId}
+            onSelectEra={selectEraById}
+            onSelectTab={selectEconTab}
+            onFocus={focusEcon}
             onJumpChina={jumpChina}
           />
         )}
