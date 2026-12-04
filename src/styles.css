@@ -766,3 +766,42 @@ body {
 .tropic {
   pointer-events: none;
 }
+
+/* ============ 古区划图层 ============ */
+.prov.is-region {
+  stroke: rgba(96, 74, 46, 0.28);
+  stroke-width: 0.6;
+}
+.prov.is-region.is-hover {
+  stroke: var(--red);
+  stroke-width: 1.3;
+}
+.region-labels text {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  paint-order: stroke;
+  stroke: rgba(253, 249, 240, 0.85);
+  stroke-width: 3.2;
+  stroke-linejoin: round;
+  opacity: 0.95;
+  pointer-events: none;
+}
+.map-switches { margin-left: auto; display: inline-flex; gap: 6px; }
+.map-switch { margin-left: 0; }
+.covered__regions {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  letter-spacing: 0.04em;
+  line-height: 1.8;
+}
+.covered__regions span {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  font-size: 10.5px;
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+}

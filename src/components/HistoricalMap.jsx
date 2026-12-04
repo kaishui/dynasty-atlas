@@ -4,6 +4,7 @@ import {
   coastline, islands, rivers, graticule,
 } from '../data/geo.js';
 import { PROVINCES, SOUTH_SEA } from '../data/provinces.js';
+import { EXTRA_PLACES } from '../data/extraPlaces.js';
 
 // 东亚大陆底图（示意）
 const LAND = [
@@ -25,7 +26,7 @@ function darken(hex, amt = 0.35) {
   return `rgb(${f(r)}, ${f(g)}, ${f(b)})`;
 }
 
-function Place({ place, color }) {
+function Place({ place, color, dim }) {
   const [x, y] = project([place.lon, place.lat]);
   const isCapital = place.type === 'capital';
   const isBattle = place.type === 'battle';
@@ -53,14 +54,16 @@ function Place({ place, color }) {
           <line x1={x + 4} y1={y - 4} x2={x - 4} y2={y + 4} />
         </g>
       )}
-      <text
-        x={x + dx}
-        y={y + dy}
-        textAnchor={anchor}
-        className={isCapital ? 'map-label map-label--capital' : isBattle ? 'map-label map-label--battle' : 'map-label'}
-      >
-        {place.name}
-      </text>
+      {!dim && (
+        <text
+          x={x + dx}
+          y={y + dy}
+          textAnchor={anchor}
+          className={isCapital ? 'map-label map-label--capital' : isBattle ? 'map-label map-label--battle' : 'map-label'}
+        >
+          {place.name}
+        </text>
+      )}
     </g>
   );
 }
@@ -68,12 +71,109 @@ function Place({ place, color }) {
 // 省会级小行政区只在悬停时显示名称，避免文字堆叠
 const TINY = new Set(['北京市', '天津市', '上海市', '香港特别行政区', '澳门特别行政区']);
 
-export default function HistoricalMap({ dynasty, total, index, covered }) {
+export default function HistoricalMap({ dynasty, total, index, covered, regionInfo }) {
   const [capX, capY] = project(dynasty.capitalCoord);
   const territoryPath = dynasty.territory.map(toPath).join(' ');
   const [showProv, setShowProv] = useState(true);
+  const [showRegion, setShowRegion] = useState(false);
   const [hover, setHover] = useState(null);
   const coveredSet = new Set(covered);
+  const provRegion = regionInfo?.provRegion || {};
+  const regionGroups = regionInfo?.groups || [];
+
+  // 合并本朝古城与补充古城，按名称去重
+  const seen = new Set();
+  const places = [...dynasty.places, ...(EXTRA_PLACES[dynasty.id] || [])].filter((p) => {
+    if (seen.has(p.name)) return false;
+    seen.add(p.name);
+    return true;
+  });
+
+  // 城市标注占位，省名遇到城市名时让位，避免叠字
+  const cityPts = places.map((p) =>
+    project([p.lon ?? dynasty.capitalCoord[0], p.lat ?? dynasty.capitalCoord[1]])
+  );
+  const nearCity = (x, y) => cityPts.some(([cx, cy]) => Math.hypot(cx - x, cy - y) < 9);
+
+  // 地点标签避让：邻近标签纵向错开，避免叠字；同时记录各自的文字外框
+  const placedPlaces = (() => {
+    const boxes = [];
+    return places.map((p) => {
+      const lon = p.lon ?? dynasty.capitalCoord[0];
+      const lat = p.lat ?? dynasty.capitalCoord[1];
+      const [x, y] = project([lon, lat]);
+      const anchor = p.anchor || (x > W - 120 ? 'end' : 'start');
+      const dx = p.dx ?? (anchor === 'end' ? -12 : 12);
+      const w = p.name.length * (p.type === 'capital' ? 13 : 11) + 6;
+      const left = anchor === 'end' ? x + dx - w : x + dx;
+      const hit = (dy) =>
+        boxes.some(
+          (b) => left < b.r + 2 && left + w > b.l - 2 && y + dy - 10 < b.b + 1 && y + dy + 4 > b.t - 1
+        );
+      const baseDy = p.dy ?? 4;
+      let dy = baseDy;
+      for (const cand of [baseDy, baseDy + 13, baseDy - 13, baseDy + 26, baseDy - 26]) {
+        dy = cand;
+        if (!hit(dy)) break;
+      }
+      const box = { l: left, r: left + w, t: y + dy - 10, b: y + dy + 4 };
+      boxes.push(box);
+      return { ...p, lon, lat, dy, box, px: x, py: y };
+    });
+  })();
+
+  // 古区划名：与城市文字、已放置的区划名求最小重叠位置，必要时纵向微移
+  const placedLabels = [];
+  const regionLabels = regionGroups.map((r) => {
+    const [bx, by] = project(r.at);
+    const w = r.name.length * 13 + 8;
+    const l = bx - w / 2;
+    const rr = bx + w / 2;
+    const cost = (y) => {
+      let sum = 0;
+      for (const p of placedPlaces) {
+        const ox = Math.min(rr, p.box.r + 3) - Math.max(l, p.box.l - 3);
+        const oy = Math.min(y + 4, p.box.b + 2) - Math.max(y - 10, p.box.t - 2);
+        if (ox > 0 && oy > 0) sum += ox * oy;
+        if (Math.abs(p.px - bx) < 14 && Math.abs(p.py - y) < 12) sum += 260;
+      }
+      for (const [qx, qy, qw] of placedLabels) {
+        const ox = Math.min(rr, qx + qw / 2 + 3) - Math.max(l, qx - qw / 2 - 3);
+        const oy = Math.min(y + 4, qy + 6) - Math.max(y - 10, qy - 12);
+        if (ox > 0 && oy > 0) sum += ox * oy * 1.4;
+      }
+      return sum;
+    };
+    let best = by;
+    let bestCost = cost(by);
+    for (const dy of [16, -16, 32, -32, 48, -48, 64]) {
+      const c = cost(by + dy);
+      if (c < bestCost - 0.5) { best = by + dy; bestCost = c; }
+      if (bestCost === 0) break;
+    }
+    const x = Math.min(Math.max(bx, 40), W - 40);
+    const finalY = Math.min(Math.max(best, 18), H - 18);
+    placedLabels.push([x, finalY, w]);
+    return { ...r, x, y: finalY, w };
+  });
+
+  // 古区划名优先：避让后仍压在一起的城市，隐去文字只留圆点
+  const mutedCities = new Set(
+    showRegion
+      ? placedPlaces
+          .filter((p) => p.type === 'city')
+          .filter((p) =>
+            regionLabels.some(
+              (r) =>
+                r.x - r.w / 2 < p.box.r + 1 &&
+                r.x + r.w / 2 > p.box.l - 1 &&
+                r.y - 10 < p.box.b &&
+                r.y + 4 > p.box.t
+            )
+          )
+          .map((p) => p.name)
+      : []
+  );
 
   return (
     <div className="map-frame">
@@ -93,8 +193,8 @@ export default function HistoricalMap({ dynasty, total, index, covered }) {
             <stop offset="100%" stopColor="#e9dfc9" />
           </linearGradient>
           <linearGradient id="terrGrad" x1="0" y1="0" x2="0.5" y2="1">
-            <stop offset="0%" stopColor={dynasty.color} stopOpacity="0.5" />
-            <stop offset="100%" stopColor={dynasty.color} stopOpacity="0.36" />
+            <stop offset="0%" stopColor={dynasty.color} stopOpacity={showRegion ? 0.12 : 0.5} />
+            <stop offset="100%" stopColor={dynasty.color} stopOpacity={showRegion ? 0.08 : 0.36} />
           </linearGradient>
           <pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
             <line x1="0" y1="0" x2="0" y2="6" stroke={dynasty.color} strokeWidth="1" opacity="0.18" />
@@ -148,7 +248,15 @@ export default function HistoricalMap({ dynasty, total, index, covered }) {
                 key={p.name}
                 d={p.d}
                 fillRule="evenodd"
-                className={`prov ${coveredSet.has(p.name) ? 'is-covered' : ''} ${hover && hover.name === p.name ? 'is-hover' : ''}`}
+                className={`prov ${coveredSet.has(p.name) ? 'is-covered' : ''} ${showRegion && provRegion[p.name] ? 'is-region' : ''} ${hover && hover.name === p.name ? 'is-hover' : ''}`}
+                style={
+                  showRegion && provRegion[p.name]
+                    ? {
+                        fill: provRegion[p.name].color,
+                        fillOpacity: hover && hover.name === p.name ? 0.62 : 0.4,
+                      }
+                    : undefined
+                }
                 onMouseEnter={() => setHover({ name: p.name, short: p.short, center: p.center })}
                 onMouseLeave={() => setHover(null)}
               />
@@ -166,17 +274,29 @@ export default function HistoricalMap({ dynasty, total, index, covered }) {
             strokeLinejoin="round"
             className="territory"
           />
-          <path d={territoryPath} fill="url(#hatch)" stroke="none" />
+          <path d={territoryPath} fill="url(#hatch)" stroke="none" opacity={showRegion ? 0.5 : 1} />
         </g>
 
+        {/* 古区划名称：自动避开城市点与相邻区划名 */}
+        {showRegion && (
+          <g className="region-labels">
+            {regionLabels.map((r) => (
+              <text key={r.name} x={r.x} y={r.y} textAnchor="middle" style={{ fill: darken(r.color, 0.46) }}>
+                {r.name}
+              </text>
+            ))}
+          </g>
+        )}
+
         {/* 当代省名 */}
-        {showProv && (
+        {showProv && !showRegion && (
           <g className="prov-labels">
             {PROVINCES.map((p) => {
               if (TINY.has(p.name)) return null;
               const [x, y] = project(p.center);
+              if (nearCity(x, y)) return null;
               return (
-                <text key={p.name} x={x} y={y} textAnchor="middle" className={coveredSet.has(p.name) ? 'is-covered' : ''}>
+                <text key={p.name} x={x} y={y - 13} textAnchor="middle" className={coveredSet.has(p.name) ? 'is-covered' : ''}>
                   {p.short}
                 </text>
               );
@@ -217,12 +337,8 @@ export default function HistoricalMap({ dynasty, total, index, covered }) {
 
         {/* 地点 */}
         <g className="places">
-          {dynasty.places.map((p) => (
-            <Place
-              key={p.name}
-              color={dynasty.color}
-              place={{ ...p, lon: p.lon ?? dynasty.capitalCoord[0], lat: p.lat ?? dynasty.capitalCoord[1] }}
-            />
+          {placedPlaces.map((p) => (
+            <Place key={p.name} color={dynasty.color} dim={mutedCities.has(p.name)} place={p} />
           ))}
         </g>
 
@@ -275,7 +391,9 @@ export default function HistoricalMap({ dynasty, total, index, covered }) {
           return (
             <g className="prov-tip" pointerEvents="none">
               <rect x={bx} y={hy - 34} width={w} height="20" rx="2" />
-              <text x={bx + w / 2} y={hy - 20} textAnchor="middle">{label}</text>
+              <text x={bx + w / 2} y={hy - 20} textAnchor="middle">
+                {label}{provRegion[hover.name] ? ` · ${provRegion[hover.name].name}` : ''}
+              </text>
             </g>
           );
         })()}
@@ -291,15 +409,29 @@ export default function HistoricalMap({ dynasty, total, index, covered }) {
           {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
         </span>
         <span className="map-caption__text">{dynasty.tagline}</span>
-        <button
-          type="button"
-          className={`map-switch ${showProv ? 'is-on' : ''}`}
-          onClick={() => setShowProv((v) => !v)}
-          aria-pressed={showProv}
-        >
-          <span className="map-switch__dot" />
-          今日省界
-        </button>
+        <div className="map-switches">
+          <button
+            type="button"
+            className={`map-switch ${showProv ? 'is-on' : ''}`}
+            onClick={() => setShowProv((v) => !v)}
+            aria-pressed={showProv}
+          >
+            <span className="map-switch__dot" />
+            今日省界
+          </button>
+          <button
+            type="button"
+            className={`map-switch ${showRegion ? 'is-on' : ''}`}
+            onClick={() => {
+              setShowRegion((v) => !v);
+              if (!showRegion) setShowProv(true);
+            }}
+            aria-pressed={showRegion}
+          >
+            <span className="map-switch__dot" />
+            古区划
+          </button>
+        </div>
       </div>
     </div>
   );

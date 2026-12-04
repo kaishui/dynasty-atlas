@@ -34,7 +34,7 @@ function Stat({ label, value, sub }) {
   );
 }
 
-export default function DetailPanel({ dynasty, covered = [], expandAll, openMap, onToggleSection, onExpandAll, panelRef }) {
+export default function DetailPanel({ dynasty, covered = [], regions = [], expandAll, openMap, onToggleSection, onExpandAll, panelRef }) {
   const isOpen = (key) => expandAll || !!openMap[key];
   const poetsShown = isOpen('poets') ? dynasty.poets : dynasty.poets.slice(0, 3);
 
@@ -79,7 +79,13 @@ export default function DetailPanel({ dynasty, covered = [], expandAll, openMap,
               <span className="covered__empty">该时期政权未覆盖当代省域中心</span>
             )}
           </div>
-          <p className="covered__note">按省级行政中心是否落在该时期疆域内判断，仅作参照。</p>
+          {regions.length > 0 && (
+            <p className="covered__regions">
+              <span>当时建置</span>
+              {regions.join(' · ')}
+            </p>
+          )}
+          <p className="covered__note">按省级行政中心是否落在该时期疆域内判断；建置名称为今省域的近似归属，仅作参照。</p>
         </div>
 
         <div className="panel__actions">

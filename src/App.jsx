@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { dynasties } from './data/dynasties.js';
 import { PROVINCES } from './data/provinces.js';
 import { inDynasty } from './data/geoUtils.js';
+import { REGIONS, REGION_COLORS, REGION_LABEL_AT } from './data/regions.js';
 import Timeline from './components/Timeline.jsx';
 import HistoricalMap from './components/HistoricalMap.jsx';
 import DetailPanel from './components/DetailPanel.jsx';
@@ -33,6 +34,35 @@ export default function App() {
     () => PROVINCES.filter((p) => inDynasty(p.center, dynasty)).map((p) => p.name),
     [dynasty]
   );
+
+  const regionInfo = useMemo(() => {
+    const def = REGIONS[dynasty.id] || {};
+    const coveredSet = new Set(covered);
+    const provRegion = {};
+    const groups = [];
+    Object.entries(def).forEach(([name, shorts], i) => {
+      const color = REGION_COLORS[i % REGION_COLORS.length];
+      const pts = [];
+      shorts.forEach((short) => {
+        const p = PROVINCES.find((x) => x.short === short);
+        if (!p) return;
+        provRegion[p.name] = { name, color };
+        if (coveredSet.has(p.name)) pts.push(p.center);
+      });
+      if (pts.length) {
+        const override = REGION_LABEL_AT[dynasty.id]?.[name];
+        groups.push({
+          name,
+          color,
+          at: override || [
+            pts.reduce((a, c) => a + c[0], 0) / pts.length,
+            pts.reduce((a, c) => a + c[1], 0) / pts.length,
+          ],
+        });
+      }
+    });
+    return { provRegion, groups };
+  }, [dynasty, covered]);
 
   const select = useCallback(
     (id) => {
@@ -97,12 +127,19 @@ export default function App() {
 
       <main className="stage">
         <div className="stage__left">
-          <HistoricalMap dynasty={dynasty} total={dynasties.length} index={index} covered={covered} />
+          <HistoricalMap
+            dynasty={dynasty}
+            total={dynasties.length}
+            index={index}
+            covered={covered}
+            regionInfo={regionInfo}
+          />
           <CompareStrip dynasties={dynasties} activeId={activeId} onSelect={select} />
         </div>
         <DetailPanel
           dynasty={dynasty}
           covered={covered}
+          regions={regionInfo.groups.map((g) => g.name)}
           expandAll={expandAll}
           openMap={openMap}
           onToggleSection={toggleSection}
