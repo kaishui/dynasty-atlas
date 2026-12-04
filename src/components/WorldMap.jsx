@@ -1,10 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { WW, WH, WORLD_LAND } from '../data/world.js';
+import { projectWorld } from '../data/worldGeo.js';
 
-// 与 world.js 生成时一致的等距圆柱投影
-const LAT_TOP = 84;
-const SCALE = WW / 360;
-export const projectWorld = ([lon, lat]) => [(lon + 180) * SCALE, (LAT_TOP - lat) * SCALE];
+export { projectWorld };
 
 const CHINA = [108.9, 34.3];
 

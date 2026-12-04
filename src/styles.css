@@ -797,12 +797,221 @@ body {
 .world-caption { border-top: 1px solid var(--line); background: var(--paper-hi); }
 .world-caption__note { margin-left: auto; font-size: 10px; color: var(--muted); letter-spacing: 0.06em; }
 
+
+/* ============ 列国志：地区选择 ============ */
+.realmbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(255, 252, 244, 0.72);
+}
+.realmbar__label {
+  flex: 0 0 auto;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--red);
+  border-right: 1px solid var(--line);
+  padding-right: 12px;
+}
+.realmbar__list {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+.realmbar__item {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  font-family: inherit;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.realmbar__item:hover { background: rgba(74, 58, 36, 0.06); }
+.realmbar__item.is-active {
+  border-color: var(--rc);
+  background: rgba(255, 252, 244, 0.95);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rc);
+}
+.realmbar__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rc);
+  align-self: center;
+}
+.realmbar__name {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.realmbar__years { font-size: 10px; color: var(--muted); letter-spacing: 0.01em; white-space: nowrap; }
+
+/* ============ 列国志：地图 ============ */
+.stage--realm { grid-template-columns: minmax(0, 1.46fr) minmax(370px, 1fr); }
+.realm-svg { background: #c9dcda; }
+.rgraticule line { stroke: rgba(60, 90, 100, 0.16); stroke-dasharray: 6 10; }
+.rgraticule line.is-eq { stroke: rgba(60, 90, 100, 0.4); stroke-dasharray: none; }
+.rlabels .rlabel {
+  font-family: var(--font-sans);
+  font-style: italic;
+  fill: rgba(70, 60, 45, 0.66);
+  letter-spacing: 0.05em;
+  paint-order: stroke;
+  stroke: rgba(253, 249, 240, 0.82);
+  stroke-width: var(--halo-nb, 2.8px);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.rmark__label {
+  font-family: var(--font-sans);
+  fill: #3a3226;
+  paint-order: stroke;
+  stroke: rgba(253, 249, 240, 0.94);
+  stroke-width: var(--halo, 3.4px);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.rmark__label.is-capital {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  fill: #241f19;
+}
+.rmark__label.is-battle {
+  fill: #8c2f1f;
+  font-weight: 600;
+}
+.realm-legend {
+  font-size: 10.5px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.rinset { opacity: 0.92; pointer-events: none; }
+.realm-caption { border-top: 1px solid var(--line); background: var(--paper-hi); flex-wrap: wrap; }
+.realm-caption__title {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.realm-caption__title em {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-left: 8px;
+  letter-spacing: 0.02em;
+}
+.realm-caption .map-caption__text { color: var(--ink-2); }
+.timeline--periods .tl-item { min-width: 104px; }
+.timeline--periods .tl-item__idx { display: none; }
+.timeline--periods .tl-item__name { font-size: 17px; letter-spacing: 0.06em; }
+
+/* ============ 列国志：左栏提要 ============ */
+.realm-note {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px 15px;
+  background: var(--paper-hi);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+.realm-note__head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.realm-note__label {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  color: var(--red);
+  border: 1px solid rgba(157, 41, 51, 0.28);
+  border-radius: 2px;
+  padding: 2px 8px;
+}
+.realm-note h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.realm-note h3 em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-left: 8px;
+  letter-spacing: 0.02em;
+}
+.realm-note p { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.85; }
+.realm-note__stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.realm-note__stats em {
+  font-style: normal;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--ink);
+  margin-right: 3px;
+}
+
+/* ============ 列国志：面板 ============ */
+.panel__realm {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed var(--line-strong);
+}
+.panel__realmName {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+.panel__realmYears { font-size: 10.5px; color: var(--muted); letter-spacing: 0.02em; }
+.realm-china {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px dashed rgba(157, 41, 51, 0.3);
+  border-radius: 3px;
+  background: rgba(157, 41, 51, 0.035);
+}
+.realm-china__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.realm-china__head em {
+  font-style: normal;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+.realm-china .ghost-btn { margin: 0; }
+
 /* ============ 响应式 ============ */
 
 /* 小笔记本 */
 @media (max-width: 1320px) {
   .stage { grid-template-columns: minmax(0, 1.28fr) minmax(350px, 1fr); gap: 16px; }
   .stage--world { grid-template-columns: minmax(0, 1.4fr) minmax(350px, 1fr); }
+  .stage--realm { grid-template-columns: minmax(0, 1.34fr) minmax(350px, 1fr); }
   .masthead__right { gap: 18px; }
 }
 
@@ -811,6 +1020,7 @@ body {
   .app { padding: 20px 18px 34px; }
   .stage { grid-template-columns: minmax(0, 1.14fr) minmax(330px, 1fr); }
   .stage--world { grid-template-columns: minmax(0, 1.3fr) minmax(330px, 1fr); }
+  .stage--realm { grid-template-columns: minmax(0, 1.24fr) minmax(330px, 1fr); }
   .panel__inner { padding: 18px 18px 22px; }
   .panel__name { font-size: 34px; }
   .masthead h1 { letter-spacing: 0.1em; }
@@ -821,7 +1031,8 @@ body {
   .stage { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
   .stage__left { display: contents; }
   .map-frame { order: 1; }
-  .cn-brief { order: 2; }
+  .cn-brief,
+  .realm-note { order: 2; }
   .compare,
   .wsection--card { order: 3; }
   .panel { order: 4; max-height: none; overflow: visible; }
@@ -846,6 +1057,15 @@ body {
   .modebar__tabs { width: 100%; }
   .modebar__tab { flex: 1; justify-content: center; padding: 8px 8px; font-size: 13px; letter-spacing: 0.06em; }
   .modebar__hint { display: none; }
+  .realmbar { gap: 8px; padding: 7px 8px; margin-top: 10px; }
+  .realmbar__label { font-size: 11px; letter-spacing: 0.14em; padding-right: 8px; }
+  .realmbar__item { padding: 5px 10px; gap: 5px; }
+  .realmbar__name { font-size: 13.5px; }
+  .realmbar__years { display: none; }
+  .realm-note { padding: 12px 14px 13px; }
+  .realm-note h3 { font-size: 16px; }
+  .realm-china { padding: 9px 12px; }
+
 
   .timeline {
     margin: 12px 0 14px;
@@ -860,6 +1080,7 @@ body {
   .map-frame { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
   .map-svg { min-width: 690px; }
   .world-svg { min-width: 760px; }
+  .realm-svg { min-width: 700px; }
   .map-caption { position: sticky; left: 0; padding: 8px 12px; flex-wrap: wrap; }
   .swipe-hint { display: inline; margin-left: auto; font-size: 10.5px; color: var(--red); opacity: 0.7; letter-spacing: 0.04em; }
   .world-caption__note { display: none; }
