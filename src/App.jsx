@@ -14,6 +14,7 @@ import {
 import { DYNASTY_PERIODS, periodIndex as periodPosOf } from './data/dynastyPeriods.js';
 import { campaignOf } from './data/campaigns.js';
 import { WAR_DIMENSIONS, studiesOf, studyById, allWarStudies } from './data/warStudies.js';
+import { ART_PRINCIPLES } from './data/artOfWar.js';
 import { UI } from './i18n/ui.js';
 import { LangProvider } from './i18n/LangContext.jsx';
 import { enDynasty, enPeriod, enRealm, enWorld, dynastyEn, realmEnPeriod, enYears } from './i18n/en/index.js';
@@ -52,13 +53,14 @@ function parseHash() {
     return { view: 'realm', id: 'tang', realmId, periodId: getPeriod(realmId, pid).id };
   }
   if (h.startsWith('war/')) {
-    const [did, wid] = h.slice(4).split('/');
+    const [did, wid, tail, aid] = h.slice(4).split('/');
     const dynastyId = isDynasty(did) ? did : 'tang';
     const study = studyById(wid);
     return {
       view: 'war',
       id: dynastyId,
       warId: study && study.dynastyId === dynastyId ? study.id : null,
+      artId: tail === 'art' && ART_PRINCIPLES.some((p) => p.id === aid) ? aid : null,
     };
   }
   if (h.startsWith('world/')) {
@@ -80,6 +82,7 @@ export default function App() {
   const [dynastyPeriodId, setDynastyPeriodId] = useState(null);
   const [battleFocus, setBattleFocus] = useState(null);
   const [warId, setWarId] = useState(initial.warId || null);
+  const [artId, setArtId] = useState(initial.artId || null);
   const [lang, setLangState] = useState(readLang);
   const panelRef = useRef(null);
 
@@ -92,14 +95,14 @@ export default function App() {
         : view === 'world'
           ? `#world/${activeId}`
           : view === 'war'
-            ? `#war/${activeId}${warId ? `/${warId}` : ''}`
+            ? `#war/${activeId}${warId ? `/${warId}` : ''}${artId ? `/art/${artId}` : ''}`
             : `#${activeId}`;
     window.history.replaceState(
       null,
       '',
       `${window.location.pathname}${lang === 'en' ? '?lang=en' : ''}${hash}`
     );
-  }, [activeId, view, realmId, periodId, warId, lang]);
+  }, [activeId, view, realmId, periodId, warId, artId, lang]);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
@@ -131,6 +134,7 @@ export default function App() {
       if (next.realmId) setRealmId(next.realmId);
       if (next.periodId) setPeriodId(next.periodId);
       if (next.warId !== undefined) setWarId(next.warId);
+      setArtId(next.view === 'war' ? next.artId || null : null);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -231,11 +235,19 @@ export default function App() {
     setDynastyPeriodId(null);
     setBattleFocus(null);
     setWarId(null);
+    setArtId(null);
     setOpenMap({});
     setActiveRegion(null);
   }, []);
 
-  const selectWar = useCallback((id) => setWarId(id), []);
+  const selectWar = useCallback((id) => {
+    const study = studyById(id);
+    if (study) setActiveId(study.dynastyId);
+    setWarId(id);
+    setArtId(null);
+  }, []);
+
+  const selectArt = useCallback((id) => setArtId(id), []);
 
   const selectDynastyPeriod = useCallback((id) => {
     setDynastyPeriodId(id);
@@ -260,6 +272,7 @@ export default function App() {
     setActiveRegion(null);
     setOpenMap({});
     if (next === 'war') {
+      setArtId(null);
       const current = studyById(warId);
       if (!current || current.dynastyId !== activeId) {
         setWarId(studiesOf(activeId)[0]?.id || null);
@@ -283,6 +296,12 @@ export default function App() {
         setDynastyPeriodId(periodList[periodPos - 1].id);
         return;
       }
+      if (view === 'war' && artId) {
+        const pos = ART_PRINCIPLES.findIndex((p) => p.id === artId);
+        const next = (pos + delta + ART_PRINCIPLES.length) % ART_PRINCIPLES.length;
+        setArtId(ART_PRINCIPLES[next].id);
+        return;
+      }
       if (view === 'war') {
         const list = studiesOf(activeId);
         const pos = list.findIndex((w) => w.id === warId);
@@ -303,7 +322,7 @@ export default function App() {
       const next = (index + delta + dynasties.length) % dynasties.length;
       select(dynasties[next].id);
     },
-    [view, periodIndex, realm, index, select, selectPeriod, periodList, periodPos, activeId, warId]
+    [view, periodIndex, realm, index, select, selectPeriod, periodList, periodPos, activeId, warId, artId]
   );
 
   useEffect(() => {
@@ -375,6 +394,10 @@ export default function App() {
                 <div className="masthead__stat">
                   <span>{WAR_DIMENSIONS.length}</span>
                   <em>{t.stats.warLens}</em>
+                </div>
+                <div className="masthead__stat">
+                  <span>{ART_PRINCIPLES.length}</span>
+                  <em>{t.stats.warArts}</em>
                 </div>
               </>
             ) : view === 'realm' ? (
@@ -577,7 +600,9 @@ export default function App() {
           <WarfareView
             dynastyId={activeId}
             warId={warId}
+            artId={artId}
             onSelectWar={selectWar}
+            onSelectArt={selectArt}
             onJumpChina={jumpChina}
           />
         )}

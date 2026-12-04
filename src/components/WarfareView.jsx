@@ -9,6 +9,12 @@ import {
   studyById,
   winnerScore,
 } from '../data/warStudies.js';
+import {
+  ART_GROUPS,
+  ART_PRINCIPLES,
+  artById,
+  artsOfGroup,
+} from '../data/artOfWar.js';
 
 const COLORS = ['#8c2f1f', '#3e6472'];
 const R = 56;
@@ -134,7 +140,128 @@ function Slot({ war, slot, t, en, onSet, dynastyName }) {
   );
 }
 
-export default function WarfareView({ dynastyId, warId, onSelectWar, onJumpChina }) {
+const L = (pair, en) => (en ? pair.en : pair.zh);
+
+function ArtIndex({ art, onSelectArt, en, t }) {
+  return (
+    <section className="artindex">
+      <header className="warlead">
+        <div className="warlead__text">
+          <span className="warlead__tag">{t.war.artIndex}</span>
+          <h2>{t.war.artTitle}</h2>
+          <p>{t.war.artIntro}</p>
+        </div>
+        <span className="artindex__count">{t.war.artCount(ART_PRINCIPLES.length)}</span>
+      </header>
+      <p className="artindex__note">{t.war.artIndexNote}</p>
+      <div className="artindex__groups">
+        {ART_GROUPS.map((group, gi) => (
+          <div className="artgroup" key={group.id} style={{ '--ac': group.color }}>
+            <div className="artgroup__head">
+              <span>{String(gi + 1).padStart(2, '0')}</span>
+              <div>
+                <strong>{L(group.name, en)}</strong>
+                <em>{L(group.note, en)}</em>
+              </div>
+            </div>
+            <div className="artgroup__items">
+              {artsOfGroup(group.id).map((p, i) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  className={`artitem ${p.id === art.id ? 'is-active' : ''}`}
+                  onClick={() => onSelectArt(p.id)}
+                >
+                  <span className="artitem__no">{gi + 1}.{i + 1}</span>
+                  <span className="artitem__body">
+                    <strong>{L(p.title, en)}</strong>
+                    <em>{L(p.quote, en)}</em>
+                  </span>
+                  <span className="artitem__count">{t.war.artCaseCount(p.cases.length)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ArtDetail({ art, en, t, dimLabels, dynastyId, dynastyName, onSelectWar, onBack }) {
+  const dimIndex = WAR_DIMENSIONS.findIndex((d) => d.key === art.dim);
+  const hasLocal = art.cases.some((c) => studyById(c.warId)?.dynastyId === dynastyId);
+
+  return (
+    <section className="artdetail">
+      <header className="artdetail__head">
+        <span className="wardetail__tag">{t.war.artTitle}</span>
+        <h2>{L(art.title, en)}</h2>
+        <p className="artdetail__source">
+          <b>{t.war.artSource}</b> {L(art.source, en)}
+        </p>
+        <blockquote className="artdetail__quote">{L(art.quote, en)}</blockquote>
+        <p className="artdetail__plain">{L(art.plain, en)}</p>
+      </header>
+
+      <div className="artblocks">
+        <div className="artblock">
+          <h4>{t.war.artKeys}</h4>
+          <ul>{art.keys.map((item, i) => <li key={i}>{L(item, en)}</li>)}</ul>
+        </div>
+        <div className="artblock">
+          <h4>{t.war.artSteps}</h4>
+          <ol>{art.steps.map((item, i) => <li key={i}>{L(item, en)}</li>)}</ol>
+        </div>
+        <div className="artblock artblock--warn">
+          <h4>{t.war.artLimits}</h4>
+          <ul>{art.limits.map((item, i) => <li key={i}>{L(item, en)}</li>)}</ul>
+        </div>
+      </div>
+
+      <p className="artdetail__dim">
+        <b>{t.war.artDim}</b>
+        <span>{dimLabels[dimIndex]}</span>
+        {L(art.dimLesson, en)}
+      </p>
+
+      <section className="artcases">
+        <header className="artcases__head">
+          <div>
+            <span className="warcompare__tag">{t.war.artCases}</span>
+            <p>{t.war.artCaseNote}</p>
+          </div>
+          <button type="button" className="ghost-btn" onClick={onBack}>{t.war.artBack}</button>
+        </header>
+        {!hasLocal && <p className="artcases__absent">{t.war.artNoLocal}</p>}
+        <div className="artcases__list">
+          {art.cases.map((item) => {
+            const w = studyById(item.warId);
+            if (!w) return null;
+            const local = w.dynastyId === dynastyId;
+            return (
+              <button
+                type="button"
+                key={item.warId}
+                className={`artcase ${local ? 'is-local' : ''}`}
+                onClick={() => onSelectWar(w.id)}
+              >
+                <span className="artcase__top">
+                  <strong>{en ? w.nameEn : w.name}</strong>
+                  <em>{dynastyName(w.dynastyId)} · {en ? w.yearsEn : w.years}</em>
+                </span>
+                <span className="artcase__lesson">{L(item.lesson, en)}</span>
+                {local && <span className="artcase__flag">{t.war.artInDynasty}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </section>
+  );
+}
+
+export default function WarfareView({ dynastyId, warId, artId, onSelectWar, onSelectArt, onJumpChina }) {
   const { lang, t } = useI18n();
   const en = lang === 'en';
   const [slots, setSlots] = useState([null, null]);
@@ -143,6 +270,7 @@ export default function WarfareView({ dynastyId, warId, onSelectWar, onJumpChina
   const studies = studiesOf(dynastyId);
   const war = studyById(warId);
   const active = war && war.dynastyId === dynastyId ? war : studies[0];
+  const art = artId ? artById(artId) : null;
 
   useEffect(() => {
     if (!active && studies[0]) onSelectWar(studies[0].id);
@@ -199,6 +327,9 @@ export default function WarfareView({ dynastyId, warId, onSelectWar, onJumpChina
 
   if (!active) return null;
 
+  const linkedArt =
+    ART_PRINCIPLES.find((p) => p.cases.some((c) => c.warId === active.id)) || ART_PRINCIPLES[0];
+
   const winner = active.sides[active.winner];
   const dimSets = [
     active.dims.map((d) => d[0]),
@@ -214,7 +345,26 @@ export default function WarfareView({ dynastyId, warId, onSelectWar, onJumpChina
 
   return (
     <main className="stage stage--war">
+      <nav className="wartabs" aria-label={t.war.title}>
+        <button
+          type="button"
+          className={!art ? 'is-on' : ''}
+          onClick={() => onSelectArt(null)}
+        >
+          {t.war.caseTab}
+        </button>
+        <button
+          type="button"
+          className={art ? 'is-on' : ''}
+          onClick={() => onSelectArt(art ? art.id : ART_PRINCIPLES[0].id)}
+        >
+          {t.war.artTab}
+        </button>
+      </nav>
+
       <div className="stage__left">
+        {!art && (
+        <>
         <section className="warlead">
           <div className="warlead__text">
             <span className="warlead__tag">{t.war.title}</span>
@@ -345,9 +495,14 @@ export default function WarfareView({ dynastyId, warId, onSelectWar, onJumpChina
             <p className="warmatrix__empty">{t.war.noWars}</p>
           )}
         </section>
+        </>
+        )}
+        {art && <ArtIndex art={art} onSelectArt={onSelectArt} en={en} t={t} />}
       </div>
 
       <div className="stage__right war-right">
+        {!art && (
+        <>
         <section className="wardetail">
           <header className="wardetail__head">
             <span className="wardetail__tag">{t.war.detail}</span>
@@ -378,7 +533,12 @@ export default function WarfareView({ dynastyId, warId, onSelectWar, onJumpChina
 
           <blockquote className="warprinciple">
             <p>{en ? active.principle.quoteEn : active.principle.quote}</p>
-            <cite>{en ? active.principle.sourceEn : active.principle.source}</cite>
+            <div className="warprinciple__foot">
+              <cite>{en ? active.principle.sourceEn : active.principle.source}</cite>
+              <button type="button" onClick={() => onSelectArt(linkedArt.id)}>
+                {t.war.artLink}
+              </button>
+            </div>
           </blockquote>
 
           <div className="warproscons">
@@ -462,6 +622,20 @@ export default function WarfareView({ dynastyId, warId, onSelectWar, onJumpChina
             </div>
           )}
         </section>
+        </>
+        )}
+        {art && (
+          <ArtDetail
+            art={art}
+            en={en}
+            t={t}
+            dimLabels={dimLabels}
+            dynastyId={dynastyId}
+            dynastyName={dynastyName}
+            onSelectWar={onSelectWar}
+            onBack={() => onSelectArt(null)}
+          />
+        )}
       </div>
     </main>
   );
