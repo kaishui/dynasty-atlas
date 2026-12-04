@@ -115,6 +115,16 @@ export const UI = {
       prev: '上一步',
       next: '下一步',
       exit: '收起推演',
+      analysis: {
+        tag: '兵法剖析',
+        title: '兵力与成败',
+        close: '收起剖析',
+        open: '展开剖析',
+        lessons: '从兵法看成败',
+        turning: '转折点：',
+        cost: '代价：',
+        estimate: '兵力为史料估算，六维评分为定性教学判断；不同记载差异较大，仅作量级与逻辑比较。',
+      },
     },
 
     // 面积对照
@@ -247,6 +257,16 @@ export const UI = {
       prev: 'Previous step',
       next: 'Next step',
       exit: 'Close playback',
+      analysis: {
+        tag: 'Art of war',
+        title: 'Forces & outcome',
+        close: 'Hide analysis',
+        open: 'Show analysis',
+        lessons: 'Reading the outcome through Sunzi',
+        turning: 'Turning point: ',
+        cost: 'Cost: ',
+        estimate: 'Troop figures are estimates from historical accounts; the six dimensions are qualitative teaching scores. Sources differ, so compare orders of magnitude and logic rather than exact numbers.',
+      },
     },
 
     compareTitle: 'Territory compared',

@@ -9,6 +9,8 @@ import { MODERN_PLACE, MODERN_PLACE_EN, OLD_PLACE_EN } from '../data/placeModern
 import { useI18n } from '../i18n/LangContext.jsx';
 import CampaignOverlay from './CampaignOverlay.jsx';
 import CampaignBar from './CampaignBar.jsx';
+import CampaignAnalysis from './CampaignAnalysis.jsx';
+import { analysisOf } from '../data/campaignAnalysis.js';
 
 // 东亚大陆底图（示意）
 const LAND = [
@@ -580,6 +582,10 @@ export default function HistoricalMap({
             setCamPlaying(false);
           }}
         />
+      )}
+
+      {campaign && camOn && (
+        <CampaignAnalysis campaign={campaign} analysis={analysisOf(dynasty.id)} stepIndex={camStep} />
       )}
     </div>
   );
