@@ -1331,6 +1331,7 @@ body {
 .is-en .ghost-btn { letter-spacing: 0.04em; }
 .is-en .tl-item { min-width: 112px; }
 .modebar__glyph { margin-right: 7px; }
+.is-en .modebar__glyph { display: none; }
 .is-en .realmbar__item { min-width: 128px; }
 .modebar__tab { white-space: nowrap; }
 @media (max-width: 767px) {

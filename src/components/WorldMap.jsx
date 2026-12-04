@@ -92,7 +92,7 @@ export default function WorldMap({ dynasty, period, activeRegion, onSelectRegion
           <circle cx={cx} cy={cy} r="9" className="wchina__halo" />
           <circle cx={cx} cy={cy} r="4.6" className="wchina__dot" />
           <text x={cx} y={cy - 14} textAnchor="middle" className="wchina__label">
-            中国 · {dynasty.name}
+            {(lang === 'en' ? 'China' : '中国') + ' · ' + dynasty.name}
           </text>
         </g>
 

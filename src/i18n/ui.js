@@ -126,9 +126,9 @@ export const UI = {
 
     viewMode: 'View mode',
     tabs: {
-      cn: { glyph: '舆', label: 'China' },
-      world: { glyph: '寰', label: 'The World' },
-      realm: { glyph: '邦', label: 'Realms' },
+      cn: { glyph: 'I', label: 'China' },
+      world: { glyph: 'II', label: 'The World' },
+      realm: { glyph: 'III', label: 'Realms' },
     },
     hints: {
       cn: 'Territory · Modern provinces · Historical provinces · Poets · Trade · Wars',

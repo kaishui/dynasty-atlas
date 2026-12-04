@@ -74,7 +74,11 @@ export default function App() {
         : view === 'world'
           ? `#world/${activeId}`
           : `#${activeId}`;
-    window.history.replaceState(null, '', `${lang === 'en' ? '?lang=en' : ''}${hash}`);
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${lang === 'en' ? '?lang=en' : ''}${hash}`
+    );
   }, [activeId, view, realmId, periodId, lang]);
 
   useEffect(() => {
@@ -93,6 +97,10 @@ export default function App() {
     } catch (e) {
       /* 忽略 */
     }
+    // 立刻改写 URL，避免下游 effect 尚未执行时地址栏仍挂着上一次的 ?lang=en
+    // 注意：只传 "#hash" 这样的片段相对地址会沿用当前 query，必须带上 pathname
+    const search = next === 'en' ? '?lang=en' : '';
+    window.history.replaceState(null, '', `${window.location.pathname}${search}${window.location.hash}`);
   }, []);
 
   useEffect(() => {
